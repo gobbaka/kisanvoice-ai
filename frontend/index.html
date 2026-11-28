@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1b5e20" />
+  <title>KisanVoice AI — Voice Agricultural Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand-row">
+        <div class="brand-identity">
+          <div class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22v-9" />
+              <path d="M12 13c-4.5 0-8-3.2-8-8 4.8 0 8 3.2 8 8Z" />
+              <path d="M12 11c4.5 0 8-3.2 8-8-4.8 0-8 3.2-8 8Z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">KisanVoice AI</h1>
+            <p class="brand-subtitle">రైతు వాయిస్ సహాయకుడు • Agri Advisor</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <span id="modeBadge" class="mode-badge mode-demo" title="Assistant backend mode">
+            DEMO
+          </span>
+          <button id="muteToggleBtn" class="icon-btn" type="button" title="Auto-speak responses: On" aria-label="Toggle auto-speak" aria-pressed="true">
+            <svg id="speakerOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+            </svg>
+            <svg id="speakerOffIcon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <line x1="23" y1="9" x2="17" y2="15" />
+              <line x1="17" y1="9" x2="23" y2="15" />
+            </svg>
+          </button>
+          <button id="historyBtn" class="text-btn" type="button" title="Conversation history" aria-expanded="false">
+            History
+          </button>
+          <button id="newChatBtn" class="text-btn" type="button" title="Start a new conversation">
+            New Chat
+          </button>
+        </div>
+      </div>
+
+      <!-- Language Selector -->
+      <div class="language-bar" role="group" aria-label="Select speech language">
+        <button class="lang-pill" type="button" data-lang="te-IN" aria-pressed="false">
+          <span class="lang-primary">తెలుగు</span>
+          <span class="lang-sub">Telugu</span>
+        </button>
+        <button class="lang-pill active" type="button" data-lang="te-en" aria-pressed="true">
+          <span class="lang-primary">Tenglish</span>
+          <span class="lang-sub">తెలుగు + Eng</span>
+        </button>
+        <button class="lang-pill" type="button" data-lang="en-IN" aria-pressed="false">
+          <span class="lang-primary">English</span>
+          <span class="lang-sub">India</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Live Voice State Banner -->
+    <section id="statusBanner" class="status-banner state-idle" aria-live="polite">
+      <div class="status-left">
+        <span class="status-indicator" aria-hidden="true">
+          <span class="status-dot"></span>
+          <span class="status-spinner hidden"></span>
+        </span>
+        <div class="status-text-group">
+          <span id="statusLabel" class="status-label">Ready to listen</span>
+          <span id="statusDetail" class="status-detail">Tap the microphone, type, or attach a crop photo</span>
+        </div>
+      </div>
+      <div class="status-right">
+        <div id="audioMeter" class="audio-meter hidden" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div id="speakWaves" class="speak-waves hidden" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <span id="recordingTimer" class="recording-timer hidden">0:00</span>
+        <button id="stopSpeakingBtn" class="stop-speak-btn hidden" type="button">Stop Audio</button>
+      </div>
+    </section>
+
+    <!-- Visible Fallback / Permission / Error Notice Banner -->
+    <div id="noticeBanner" class="notice-banner hidden" role="status" aria-live="polite">
+      <div class="notice-content">
+        <p id="noticeText" class="notice-text"></p>
+        <button id="retryAudioBtn" class="retry-audio-btn hidden" type="button">Retry Audio</button>
+      </div>
+      <button id="dismissNoticeBtn" class="notice-close-btn" type="button" aria-label="Dismiss notice">&times;</button>
+    </div>
+
+    <!-- Saved Conversations Drawer -->
+    <section id="historyPanel" class="history-panel hidden" aria-label="Previous conversations">
+      <div class="history-header">
+        <h2 id="historyTitle" class="history-title">Previous Conversations</h2>
+        <button id="closeHistoryBtn" class="notice-close-btn" type="button" aria-label="Close history">&times;</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </section>
+
+    <!-- Live Interim Transcript Strip (shown while listening) -->
+    <div id="liveTranscriptBox" class="live-transcript hidden" aria-live="polite">
+      <span id="liveBadge" class="live-badge">Listening</span>
+      <p id="liveTranscriptText" class="live-transcript-text"></p>
+    </div>
+
+    <!-- Conversation History Feed -->
+    <main id="chatContainer" class="chat-container">
+      <div id="emptyState" class="empty-state">
+        <div class="welcome-card">
+          <h2 id="welcomeHeading">నమస్కారం! Welcome to KisanVoice AI</h2>
+          <p id="welcomeDescription">
+            Describe any crop, soil, pest, irrigation, or farming problem naturally by speaking, typing, or sharing a photo.
+          </p>
+          <p id="welcomeSafetyNote" class="safety-advisory">
+            AI guidance is advisory. Verify pesticide use and dosage with your local RBK, KVK or agricultural officer.
+          </p>
+        </div>
+      </div>
+
+      <div id="messageList" class="message-list" aria-label="Conversation history"></div>
+
+      <p id="answerSafetyNote" class="safety-advisory answer-safety-note hidden">
+        AI guidance is advisory. Verify pesticide use and dosage with your local RBK, KVK or agricultural officer.
+      </p>
+    </main>
+
+    <!-- Bottom Voice-First Dock -->
+    <footer class="voice-dock">
+      <!-- Selected Crop Photo Preview -->
+      <div id="photoPreviewBar" class="photo-preview-bar hidden">
+        <img id="photoPreviewImg" class="photo-preview-thumb" alt="Selected crop photo preview" />
+        <div class="photo-preview-meta">
+          <span id="photoPreviewTitle" class="photo-preview-title">Crop photo attached</span>
+          <span id="photoPreviewHint" class="photo-preview-hint">Ask your question by voice or text</span>
+        </div>
+        <button id="removePhotoBtn" class="remove-photo-btn" type="button" aria-label="Remove photo">&times;</button>
+      </div>
+
+      <!-- Text & Photo Input Bar -->
+      <form id="textForm" class="text-form">
+        <input id="photoInput" type="file" accept="image/*" hidden />
+        <button
+          id="attachPhotoBtn"
+          class="attach-photo-btn"
+          type="button"
+          title="Attach or capture a crop photo"
+          aria-label="Attach or capture a crop photo"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+        </button>
+        <input
+          id="textInput"
+          type="text"
+          class="text-input"
+          placeholder="Describe your crop or farming problem..."
+          autocomplete="off"
+          maxlength="1000"
+        />
+        <button id="sendTextBtn" class="send-text-btn" type="submit">Send</button>
+      </form>
+
+      <div class="mic-dock-row">
+        <button id="toggleTextBtn" class="secondary-dock-btn" type="button" aria-expanded="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+          <span id="toggleTextLabel">Type</span>
+        </button>
+
+        <div class="mic-wrapper">
+          <div id="micPulseRing" class="mic-pulse-ring" aria-hidden="true"></div>
+          <button
+            id="micButton"
+            class="mic-button"
+            type="button"
+            aria-label="Start voice recording"
+            aria-pressed="false"
+          >
+            <svg id="micIcon" class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <line x1="12" y1="19" x2="12" y2="22" />
+              <line x1="8" y1="22" x2="16" y2="22" />
+            </svg>
+            <svg id="stopIcon" class="stop-icon hidden" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="6" y="6" width="12" height="12" rx="2.5" />
+            </svg>
+          </button>
+        </div>
+
+        <button id="replayLastBtn" class="secondary-dock-btn" type="button" disabled title="Replay last assistant response">
+          <svg id="dockPlayIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 3 19 12 5 21 5 3" />
+          </svg>
+          <svg id="dockStopIcon" class="hidden" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="6" width="12" height="12" rx="2" />
+          </svg>
+          <span id="replayLastLabel">Replay</span>
+        </button>
+      </div>
+
+      <p id="micHint" class="mic-hint">Tap microphone to speak • మాట్లాడటానికి నొక్కండి</p>
+    </footer>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

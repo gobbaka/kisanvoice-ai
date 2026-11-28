@@ -1,0 +1,23 @@
+services:
+  kisanvoice:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kisanvoice-ai
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      DEMO_MODE: ${DEMO_MODE:-false}
+      GEMINI_CHAT_MODEL: ${GEMINI_CHAT_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_FALLBACK_CHAT_MODEL: ${GEMINI_FALLBACK_CHAT_MODEL:-gemini-3.1-flash-lite}
+      GEMINI_TERTIARY_CHAT_MODEL: ${GEMINI_TERTIARY_CHAT_MODEL:-gemini-3.6-flash}
+      GEMINI_TRANSCRIBE_MODEL: ${GEMINI_TRANSCRIBE_MODEL:-gemini-3.5-transcribe}
+      GEMINI_TTS_MODEL: ${GEMINI_TTS_MODEL:-gemini-3.8-flash-lite-tts}
+      GEMINI_TTS_VOICE: ${GEMINI_TTS_VOICE:-Aoede}
+      GEMINI_TTS_VOICE_TE: ${GEMINI_TTS_VOICE_TE:-te-in-advisor-1}
+      GEMINI_TTS_VOICE_EN: ${GEMINI_TTS_VOICE_EN:-en-in-advisor-2}
+      GEMINI_TIMEOUT_SECONDS: ${GEMINI_TIMEOUT_SECONDS:-10.0}
+      ENABLE_GTTS_DEMO_FALLBACK: ${ENABLE_GTTS_DEMO_FALLBACK:-true}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    restart: unless-stopped
