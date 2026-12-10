@@ -337,6 +337,7 @@ async def _complete_conversation_turn(
         detected_topic=ai_reply.detected_topic,
         follow_up_questions=ai_reply.follow_up_questions,
         assistant_mode=ai_reply.assistant_mode,
+        router_telemetry=ai_reply.router_telemetry,
         references=ai_reply.references,
     )
 
@@ -378,6 +379,7 @@ async def _complete_conversation_turn(
         audio_mime_type=tts_result.audio_mime_type,
         assistant_mode=ai_reply.assistant_mode,
         fallback_reason=ai_reply.fallback_reason,
+        router_telemetry=ai_reply.router_telemetry,
         references=ai_reply.references,
         history=list(updated_session.messages),
     )

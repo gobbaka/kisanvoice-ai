@@ -331,9 +331,9 @@ class SpeechService:
         return (self._settings.gemini_tts_voice_en or "").strip() or self._settings.gemini_tts_voice
 
     async def synthesize_speech(self, text: str, language: LanguageCode) -> TTSResult:
-        """Synthesize natural spoken Telugu or English audio with consistent voice fallback."""
+        """Synthesize natural spoken Telugu (gTTS primary) or English with Gemini secondary fallback."""
         tts_language = resolve_tts_language(text, language)
-        clean_text = text.strip()
+        clean_text = re.sub(r"[*_`#]+", "", text).strip()
         if not clean_text:
             return TTSResult(
                 tts_language=tts_language,
@@ -343,6 +343,53 @@ class SpeechService:
             )
 
         fallback_reasons: list[str] = []
+
+        # 1. Fast, reliable native voice via gTTS (especially clear Telugu accent without OS voice packs)
+        if self._settings.enable_gtts_demo_fallback:
+            now = time.monotonic()
+            if now < self._gtts_disabled_until:
+                reason = self._gtts_disable_reason or "gtts_cooldown"
+                fallback_reasons.append(reason)
+                logger.debug("Skipping gTTS during cooldown (%s)", reason)
+            else:
+                t0 = time.monotonic()
+                try:
+                    mp3_bytes = await asyncio.wait_for(
+                        asyncio.to_thread(self._synthesize_with_gtts, clean_text, tts_language),
+                        timeout=GTTS_TIMEOUT_SECONDS + 1,
+                    )
+                    if mp3_bytes:
+                        latency_ms = int((time.monotonic() - t0) * 1000)
+                        logger.info(
+                            "gTTS synthesized %s audio (%d bytes in %dms)",
+                            tts_language,
+                            len(mp3_bytes),
+                            latency_ms,
+                        )
+                        self._gtts_disabled_until = 0.0
+                        self._gtts_disable_reason = None
+                        return TTSResult(
+                            tts_language=tts_language,
+                            tts_mode="gtts",
+                            tts_voice="gtts-female",
+                            audio_base64=base64.b64encode(mp3_bytes).decode("utf-8"),
+                            audio_mime_type="audio/mpeg",
+                        )
+                    fallback_reasons.append("gtts_empty_audio")
+                except Exception as exc:
+                    reason = f"gtts_{type(exc).__name__}"
+                    self._gtts_disabled_until = (
+                        time.monotonic() + GTTS_FAILURE_COOLDOWN_SECONDS
+                    )
+                    self._gtts_disable_reason = reason
+                    fallback_reasons.append(reason)
+                    logger.info(
+                        "gTTS unavailable (%s), cooling down %ss and trying fallback",
+                        type(exc).__name__,
+                        int(GTTS_FAILURE_COOLDOWN_SECONDS),
+                    )
+
+        # 2. Optional secondary Gemini TTS when gTTS is disabled or unavailable
         now = time.monotonic()
         if self._settings.is_gemini_enabled:
             if now < self._gemini_tts_disabled_until:
@@ -365,6 +412,7 @@ class SpeechService:
                             tts_language=tts_language,
                             tts_mode="gemini",
                             tts_voice=selected_voice,
+                            tts_fallback_reason="+".join(fallback_reasons) or None,
                             audio_base64=base64.b64encode(audio_bytes).decode("utf-8"),
                             audio_mime_type="audio/wav",
                         )
@@ -398,43 +446,6 @@ class SpeechService:
                         reason = type(exc).__name__
                     fallback_reasons.append(reason)
                     logger.warning("Gemini TTS failed, trying fallback (%s): %s", reason, exc)
-
-        if self._settings.enable_gtts_demo_fallback:
-            now = time.monotonic()
-            if now < self._gtts_disabled_until:
-                reason = self._gtts_disable_reason or "gtts_cooldown"
-                fallback_reasons.append(reason)
-                logger.debug("Skipping gTTS during cooldown (%s)", reason)
-            else:
-                try:
-                    mp3_bytes = await asyncio.wait_for(
-                        asyncio.to_thread(self._synthesize_with_gtts, clean_text, tts_language),
-                        timeout=GTTS_TIMEOUT_SECONDS + 1,
-                    )
-                    if mp3_bytes:
-                        self._gtts_disabled_until = 0.0
-                        self._gtts_disable_reason = None
-                        return TTSResult(
-                            tts_language=tts_language,
-                            tts_mode="gtts",
-                            tts_voice="gtts-female",
-                            tts_fallback_reason="+".join(fallback_reasons) or None,
-                            audio_base64=base64.b64encode(mp3_bytes).decode("utf-8"),
-                            audio_mime_type="audio/mpeg",
-                        )
-                    fallback_reasons.append("gtts_empty_audio")
-                except Exception as exc:
-                    reason = f"gtts_{type(exc).__name__}"
-                    self._gtts_disabled_until = (
-                        time.monotonic() + GTTS_FAILURE_COOLDOWN_SECONDS
-                    )
-                    self._gtts_disable_reason = reason
-                    fallback_reasons.append(reason)
-                    logger.info(
-                        "gTTS fallback unavailable (%s), cooling down %ss and using browser TTS",
-                        type(exc).__name__,
-                        int(GTTS_FAILURE_COOLDOWN_SECONDS),
-                    )
 
         return TTSResult(
             tts_language=tts_language,

@@ -379,6 +379,8 @@
     audioCtx: null,
     analyserRaf: null,
     currentAudio: null,
+    playerAudio: null,
+    audioElementUnlocked: false,
     playingMessageId: null,
     ttsInFlightMsgId: null,
     lastAssistantPayload: null,
@@ -424,6 +426,62 @@
     els.retryAudioBtn.classList.add("hidden");
   }
 
+  function unlockPlayerAudio() {
+    try {
+      if (typeof Audio === "undefined") return null;
+      if (!state.playerAudio) {
+        state.playerAudio = new Audio();
+      }
+      const audio = state.playerAudio;
+      if (!state.audioElementUnlocked) {
+        state.audioElementUnlocked = true;
+        audio.dataset.unlocking = "1";
+        audio.muted = true;
+        audio.src =
+          "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+        const p = audio.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            if (audio.dataset.unlocking === "1") {
+              delete audio.dataset.unlocking;
+              audio.pause();
+              try {
+                audio.currentTime = 0;
+              } catch {
+                // Ignore seek errors on data URI
+              }
+              audio.muted = false;
+            }
+          }).catch(() => {
+            delete audio.dataset.unlocking;
+            audio.muted = false;
+            state.audioElementUnlocked = false;
+          });
+        } else {
+          delete audio.dataset.unlocking;
+          audio.muted = false;
+        }
+      }
+      return audio;
+    } catch {
+      return null;
+    }
+  }
+
+  function buildAudioObjectUrl(base64Data, mimeType) {
+    try {
+      const binary = atob(base64Data);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      const blob = new Blob([bytes], { type: mimeType || "audio/mpeg" });
+      return URL.createObjectURL(blob);
+    } catch {
+      return `data:${mimeType || "audio/mpeg"};base64,${base64Data}`;
+    }
+  }
+
   function primeAudioPlayback() {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -442,19 +500,7 @@
           src.start(0);
         }
       }
-      if (!state.audioElementUnlocked && typeof Audio !== "undefined") {
-        state.audioElementUnlocked = true;
-        const silentWav =
-          "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
-        const unlockAudio = new Audio(silentWav);
-        unlockAudio.volume = 0;
-        const p = unlockAudio.play();
-        if (p && typeof p.catch === "function") {
-          p.catch(() => {
-            state.audioElementUnlocked = false;
-          });
-        }
-      }
+      unlockPlayerAudio();
       if ("speechSynthesis" in window) {
         window.speechSynthesis.getVoices();
       }
@@ -495,6 +541,7 @@
       detected_topic: msg.detected_topic || null,
       has_image: Boolean(msg.has_image),
       assistant_mode: msg.assistant_mode || null,
+      router_telemetry: msg.router_telemetry || null,
       references: Array.isArray(msg.references) ? msg.references : [],
     };
   }
@@ -635,6 +682,11 @@
     }
     state.lastAssistantPayload = null;
     state.lastFailedAudioMsg = null;
+    state.audioCacheByMsgId.forEach((cached) => {
+      if (cached && cached.ttsAudioUrl && cached.ttsAudioUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(cached.ttsAudioUrl);
+      }
+    });
     state.audioCacheByMsgId.clear();
 
     updateLanguageUI();
@@ -938,8 +990,13 @@
     if (state.currentAudio) {
       state.currentAudio.onended = null;
       state.currentAudio.onerror = null;
+      state.currentAudio.onloadedmetadata = null;
       state.currentAudio.pause();
-      state.currentAudio.currentTime = 0;
+      try {
+        state.currentAudio.currentTime = 0;
+      } catch {
+        // Ignore currentTime reset errors
+      }
       state.currentAudio = null;
     }
     if ("speechSynthesis" in window) {
@@ -1035,11 +1092,14 @@
     }
   }
 
+  function hasTeluguScript(text) {
+    return /[\u0C00-\u0C7F]/.test(text || "");
+  }
+
   function resolveClientTtsLanguage(text, language = state.language) {
-    if (language === "en-IN") return "en-IN";
-    if (/[\u0C00-\u0C7F]/.test(text || "")) return "te-IN";
-    if (language === "te-en") return "en-IN";
-    return "te-IN";
+    // Only use/require a Telugu voice when the reply contains Telugu Unicode characters.
+    if (hasTeluguScript(text)) return "te-IN";
+    return "en-IN";
   }
 
   function splitSpeechChunks(text, maxLen = 180) {
@@ -1112,7 +1172,7 @@
       return;
     }
 
-    const resolvedLang = ttsLang || resolveClientTtsLanguage(text, state.language);
+    const resolvedLang = hasTeluguScript(text) ? ttsLang || "te-IN" : "en-IN";
     const msgObj = {
       id: msgId,
       text,
@@ -1212,9 +1272,6 @@
               clearTimeout(state.speakStartTimer);
               state.speakStartTimer = null;
             }
-            if (chunkIdx === 0 && !voice && resolvedLang === "te-IN") {
-              showNotice(t("errNoTeluguVoice"), false, true);
-            }
           };
 
           utterance.onend = () => {
@@ -1302,9 +1359,22 @@
             ? t("speakingInLang")
             : t("speakingOtherLang")
         );
-        const audio = new Audio(
-          `data:${payload.audio_mime_type};base64,${payload.audio_base64}`
-        );
+        if (!payload.ttsAudioUrl) {
+          payload.ttsAudioUrl = buildAudioObjectUrl(
+            payload.audio_base64,
+            payload.audio_mime_type
+          );
+        }
+        const audio = state.playerAudio || new Audio();
+        state.playerAudio = audio;
+        delete audio.dataset.unlocking;
+        audio.onended = null;
+        audio.onerror = null;
+        audio.onloadedmetadata = null;
+        audio.pause();
+        audio.muted = false;
+        audio.volume = 1.0;
+        audio.src = payload.ttsAudioUrl;
         applyAudioPlaybackRate(audio);
         audio.onloadedmetadata = () => applyAudioPlaybackRate(audio);
         state.currentAudio = audio;
@@ -1318,7 +1388,12 @@
         audio.onerror = () => {
           if (reqId !== state.speechRequestId) return;
           state.currentAudio = null;
-          speakWithBrowser(payload.reply_text, effectiveLang, msgId, reqId);
+          speakWithBrowser(
+            payload.reply_text,
+            resolveClientTtsLanguage(payload.reply_text, state.language),
+            msgId,
+            reqId
+          );
         };
         await audio.play();
         if (reqId !== state.speechRequestId) {
@@ -1336,7 +1411,12 @@
       }
     }
 
-    speakWithBrowser(payload.reply_text, effectiveLang, msgId, reqId);
+    speakWithBrowser(
+      payload.reply_text,
+      resolveClientTtsLanguage(payload.reply_text, state.language),
+      msgId,
+      reqId
+    );
   }
 
   async function replayMessage(msg) {
@@ -1522,6 +1602,26 @@
       card.appendChild(textEl);
 
       if (msg.role === "assistant") {
+        if (msg.router_telemetry) {
+          const telemetryEl = document.createElement("div");
+          telemetryEl.className = `router-telemetry-badge ${
+            msg.router_telemetry.cache_hit ? "is-cache-hit" : "is-smart-routed"
+          }`;
+          if (msg.router_telemetry.cache_hit) {
+            const latencyText =
+              typeof msg.router_telemetry.latency_ms === "number"
+                ? ` · ${Math.round(msg.router_telemetry.latency_ms)}ms`
+                : "";
+            telemetryEl.textContent = `⚡ Semantic Cache${latencyText}`;
+          } else {
+            const modelText = msg.router_telemetry.model_used
+              ? ` · ${msg.router_telemetry.model_used}`
+              : "";
+            telemetryEl.textContent = `🧠 Smart Routed${modelText}`;
+          }
+          card.appendChild(telemetryEl);
+        }
+
         const actions = document.createElement("div");
         actions.className = "assistant-actions";
 
@@ -1603,6 +1703,14 @@
     }
 
     updateModeBadge(data.assistant_mode);
+    if (data.router_telemetry && Array.isArray(data.history)) {
+      const latestAssistant = [...data.history]
+        .reverse()
+        .find((m) => m.role === "assistant");
+      if (latestAssistant && !latestAssistant.router_telemetry) {
+        latestAssistant.router_telemetry = data.router_telemetry;
+      }
+    }
     renderHistory(data.history);
     saveActiveConversation(data.session_id, state.language, data.history);
 
@@ -1629,10 +1737,11 @@
     }
 
     if (state.autoSpeak) {
-      if (lastAssistant) {
-        replayMessage(lastAssistant);
+      if (data.audio_base64 && data.audio_mime_type) {
+        playResponseAudio(audioPayload, lastAssistant ? lastAssistant.id : null);
       } else {
-        playResponseAudio(audioPayload, null);
+        // Automatically fetch and play /api/tts (gTTS native Telugu/English) without OS voice warnings
+        replayMessage(lastAssistant || { id: "latest-reply", text: data.reply_text });
       }
     } else {
       setUIState("idle");
@@ -1644,6 +1753,7 @@
     const attachedPhoto = state.pendingPhoto;
     if ((!trimmed && !attachedPhoto) || state.uiState === "processing") return;
 
+    primeAudioPlayback();
     stopCurrentSpeech();
     hideNotice();
     closeHistoryPanel();
@@ -2224,6 +2334,11 @@
     state.sessionId = null;
     state.lastAssistantPayload = null;
     state.lastFailedAudioMsg = null;
+    state.audioCacheByMsgId.forEach((cached) => {
+      if (cached && cached.ttsAudioUrl && cached.ttsAudioUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(cached.ttsAudioUrl);
+      }
+    });
     state.audioCacheByMsgId.clear();
     safeStorageRemove(STORAGE_SESSION_KEY);
     renderHistory([]);

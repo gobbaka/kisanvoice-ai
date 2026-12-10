@@ -9,8 +9,10 @@ import random
 import re
 import time
 
+import httpx
+
 from app.config import Settings, create_gemini_client
-from app.models import AssistantMode, EducationalReference, LanguageCode
+from app.models import AssistantMode, EducationalReference, LanguageCode, RouterTelemetry
 from app.services.references import match_educational_references
 from app.services.session_store import ConversationSession
 
@@ -29,6 +31,7 @@ class AssistantReply:
     detected_topic: str = "General Agriculture"
     assistant_mode: AssistantMode = "demo"
     fallback_reason: str | None = None
+    router_telemetry: RouterTelemetry | None = None
     references: list[EducationalReference] = field(default_factory=list)
 
 
@@ -52,19 +55,21 @@ RESPONSE_JSON_SCHEMA = {
 
 LANGUAGE_INSTRUCTIONS: dict[LanguageCode, str] = {
     "te-IN": (
-        "Respond strictly in natural, everyday spoken Telugu (Telugu script). "
-        "Use simple farmer-friendly Telugu words (common terms like యూరియా, డీఏపీ, స్ప్రే, ఎకరం, వేప నూనె are fine). "
-        "Avoid overly formal or bookish Sanskritized Telugu."
+        "Respond strictly in clean, natural conversational Telugu script (తెలుగు లిపి) "
+        "using simple everyday spoken farmer words (like యూరియా, డీఏపీ, స్ప్రే, ఎకరం, వేప నూనె). "
+        "Avoid overly formal, bookish, or Sanskritized Telugu. Even if the user types short greetings (like 'hi') "
+        "or Tenglish/English keywords (like 'paddy fertilizer'), reply in natural Telugu script unless they explicitly write a full sentence in pure English."
     ),
     "te-en": (
-        "Respond in natural Telugu-English mixed style (Tenglish) as spoken by farmers in "
-        "Telangana and Andhra Pradesh. Write the main sentences in clear spoken Telugu script "
-        "and keep familiar agricultural terms in English or common Telugu-English phrasing "
-        "(for example: nitrogen deficiency, thrips, neem oil, urea, DAP, drip, pruning, spray) so it sounds natural "
-        "when read aloud."
+        "Whenever the farmer speaks or types in Telugu, Tenglish, short greetings (like 'hi'), "
+        "or brief English keywords (like 'paddy fertilizer'), you MUST reply in clean, natural conversational "
+        "Telugu script (తెలుగు లిపి) using everyday spoken Telangana/Andhra farmer phrasing. "
+        "Write familiar terms like యూరియా, డీఏపీ, స్ప్రే, ఎకరం, వేప నూనె naturally in Telugu script and avoid "
+        "bookish Sanskritized Telugu so native Telugu voice playback sounds clear and natural. "
+        "Reply in English only if the farmer explicitly writes a full sentence in pure English."
     ),
     "en-IN": (
-        "Respond in warm, simple, practical Indian English that is easy to read and listen to aloud."
+        "Respond in warm, simple, concise Indian English (2 short sentences max) that is easy to read and listen to aloud."
     ),
 }
 
@@ -78,7 +83,8 @@ Adapt your response naturally to what the farmer asks — never restrict the far
 5. Photo analysis: Describe only what is clearly visible; state uncertainty clearly if the photo is blurry, dark, or ambiguous, and never claim a definite diagnosis from an unclear image.
 6. Safety & honesty: Never invent exact chemical pesticide dosages, fertilizer rates, or live weather forecasts. Remind the farmer to confirm chemical dosages and local practices with their local Rythu Bharosa Kendra (RBK), Krishi Vigyan Kendra (KVK), or agricultural officer.
 7. Conversation continuity: Read the full recent conversation carefully and respond directly to the latest question without letting earlier topics hijack an unrelated new question.
-8. Return valid JSON matching the schema with reply_text and detected_topic."""
+8. Native Telugu & conciseness: Always reply in natural, conversational Telugu script (తెలుగు లిపి) using everyday agricultural words (not bookish Sanskritized Telugu) in 2 short sentences max for fast generation and clear voice output, unless the user explicitly writes a full sentence in pure English or selects English mode.
+9. Return valid JSON matching the schema with reply_text and detected_topic."""
 
 DEFAULT_FOLLOW_UPS: dict[LanguageCode, list[str]] = {
     "te-IN": [
@@ -325,6 +331,104 @@ class AgriAssistantService:
             self._client = create_gemini_client(self._settings)
         return self._client
 
+    async def _query_semantic_router(
+        self,
+        user_text: str,
+        language: LanguageCode = "te-en",
+    ) -> AssistantReply | None:
+        """Query SemanticCache & Smart Model Router before falling back to Gemini."""
+        router_url = (self._settings.router_url or "").strip()
+        if not router_url:
+            return None
+
+        timeout_s = max(0.5, float(self._settings.router_timeout_seconds))
+        if language == "en-IN":
+            router_prompt = (
+                "Answer concisely in 2 short farmer-friendly sentences max: "
+                f"{user_text}"
+            )
+        else:
+            router_prompt = (
+                "Answer concisely in 2 short conversational sentences max in natural Telugu script (తెలుగు లిపి) "
+                "using everyday spoken farmer words (not bookish Sanskritized Telugu), "
+                f"unless the prompt is explicitly a full sentence in pure English: {user_text}"
+            )
+        t0 = time.monotonic()
+        try:
+            async with httpx.AsyncClient(timeout=timeout_s) as client:
+                resp = await client.post(router_url, json={"prompt": router_prompt})
+            elapsed_ms = round((time.monotonic() - t0) * 1000.0, 2)
+            if resp.status_code != 200:
+                logger.warning(
+                    "Semantic router returned status=%d after %.1fms; falling back to Gemini",
+                    resp.status_code,
+                    elapsed_ms,
+                )
+                return None
+
+            payload = resp.json()
+            if not isinstance(payload, dict):
+                logger.warning("Semantic router returned non-object payload; falling back to Gemini")
+                return None
+
+            answer = payload.get("response")
+            if not isinstance(answer, str) or not answer.strip():
+                logger.warning("Semantic router returned empty response; falling back to Gemini")
+                return None
+
+            telemetry_src = (
+                payload.get("telemetry")
+                if isinstance(payload.get("telemetry"), dict)
+                else payload
+            )
+            cache_hit = bool(
+                telemetry_src.get("cache_hit", payload.get("cache_hit", False))
+            )
+            raw_model = (
+                telemetry_src.get("model_used")
+                or telemetry_src.get("model")
+                or payload.get("model_used")
+            )
+            raw_latency = (
+                telemetry_src.get("latency_ms")
+                if telemetry_src.get("latency_ms") is not None
+                else payload.get("latency_ms")
+            )
+            try:
+                latency_ms = float(raw_latency) if raw_latency is not None else elapsed_ms
+            except (TypeError, ValueError):
+                latency_ms = elapsed_ms
+
+            detected_topic = (
+                str(payload.get("detected_topic") or "Smart Routed Agriculture").strip()
+                or "Smart Routed Agriculture"
+            )
+            logger.info(
+                "Semantic router succeeded: cache_hit=%s model_used=%s latency_ms=%.1f",
+                cache_hit,
+                raw_model,
+                latency_ms,
+            )
+            return AssistantReply(
+                reply_text=answer.strip(),
+                follow_up_questions=[],
+                detected_topic=detected_topic,
+                assistant_mode="gemini",
+                router_telemetry=RouterTelemetry(
+                    cache_hit=cache_hit,
+                    model_used=str(raw_model).strip() if raw_model else None,
+                    latency_ms=latency_ms,
+                ),
+            )
+        except Exception as exc:
+            elapsed_ms = round((time.monotonic() - t0) * 1000.0, 2)
+            logger.warning(
+                "Semantic router unavailable (%s after %.1fms), falling back to Gemini",
+                type(exc).__name__,
+                elapsed_ms,
+            )
+            return None
+
     async def generate_reply(
         self,
         session: ConversationSession,
@@ -337,7 +441,16 @@ class AgriAssistantService:
         reply: AssistantReply | None = None
         fallback_reason: str | None = None
 
-        if self._settings.is_gemini_enabled:
+        if (
+            not image_bytes
+            and not self._settings.demo_mode
+            and (self._settings.router_url or "").strip()
+        ):
+            routed_reply = await self._query_semantic_router(user_text, language=language)
+            if routed_reply is not None:
+                reply = routed_reply
+
+        if reply is None and self._settings.is_gemini_enabled:
             try:
                 candidate = await asyncio.to_thread(
                     self._generate_with_gemini,

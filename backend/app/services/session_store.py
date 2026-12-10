@@ -7,7 +7,13 @@ from threading import Lock
 from typing import Any
 from uuid import uuid4
 
-from app.models import AssistantMode, EducationalReference, LanguageCode, MessageRecord
+from app.models import (
+    AssistantMode,
+    EducationalReference,
+    LanguageCode,
+    MessageRecord,
+    RouterTelemetry,
+)
 
 
 def _utc_now_iso() -> str:
@@ -83,6 +89,7 @@ class SessionStore:
         transcription_mode: str | None = None,
         has_image: bool = False,
         assistant_mode: AssistantMode | None = None,
+        router_telemetry: RouterTelemetry | None = None,
         references: list[EducationalReference] | None = None,
     ) -> MessageRecord:
         """Append a message to the session and return the stored record."""
@@ -98,6 +105,7 @@ class SessionStore:
             transcription_mode=transcription_mode,
             has_image=has_image,
             assistant_mode=assistant_mode,
+            router_telemetry=router_telemetry,
             references=references or [],
         )
         with self._lock:

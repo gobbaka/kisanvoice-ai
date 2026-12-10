@@ -17,6 +17,14 @@ class EducationalReference(BaseModel):
     kind: Literal["video", "guide"] = "guide"
 
 
+class RouterTelemetry(BaseModel):
+    """Telemetry metadata returned by SemanticCache & Smart Model Router."""
+
+    cache_hit: bool = False
+    model_used: Optional[str] = None
+    latency_ms: Optional[float] = None
+
+
 class MessageRecord(BaseModel):
     """Single turn stored in a conversation session."""
 
@@ -31,6 +39,7 @@ class MessageRecord(BaseModel):
     transcription_mode: Optional[str] = None
     has_image: bool = False
     assistant_mode: Optional[AssistantMode] = None
+    router_telemetry: Optional[RouterTelemetry] = None
     references: list[EducationalReference] = Field(default_factory=list)
 
 
@@ -78,6 +87,7 @@ class ConversationTurnResponse(BaseModel):
     audio_mime_type: Optional[str] = None
     assistant_mode: AssistantMode
     fallback_reason: Optional[str] = None
+    router_telemetry: Optional[RouterTelemetry] = None
     references: list[EducationalReference] = Field(default_factory=list)
     history: list[MessageRecord] = Field(default_factory=list)
 

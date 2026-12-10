@@ -26,17 +26,20 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     demo_mode: bool = False
 
-    gemini_chat_model: str = "gemini-3.5-flash-lite"
-    gemini_fallback_chat_model: str = "gemini-3.1-flash-lite"
+    gemini_chat_model: str = "gemini-2.5-flash"
+    gemini_fallback_chat_model: str = "gemini-2.0-flash"
     gemini_tertiary_chat_model: str = "gemini-3.6-flash"
     gemini_transcribe_model: str = "gemini-3.5-transcribe"
     gemini_tts_model: str = "gemini-3.8-flash-lite-tts"
     gemini_tts_voice: str = "Aoede"
     gemini_tts_voice_te: str = "te-in-advisor-1"
     gemini_tts_voice_en: str = "en-in-advisor-2"
-    gemini_timeout_seconds: float = 10.0
+    gemini_timeout_seconds: float = 6.0
     gemini_overall_timeout_seconds: float = 20.0
     gemini_max_output_tokens: int = 900
+
+    router_url: str = "https://semantic-cache-router.onrender.com/ask"
+    router_timeout_seconds: float = 1.0
 
     enable_gtts_demo_fallback: bool = True
 

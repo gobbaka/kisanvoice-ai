@@ -133,8 +133,9 @@ def test_health_and_frontend_assets_served() -> None:
             assert "VAD_SILENCE_STOP_MS" in js_res.text
             assert "kisanvoice_conversations_v1" in js_res.text
             assert "lockedVoiceNames" in js_res.text
+            assert "hasTeluguScript" in js_res.text
+            assert 'showNotice(t("errNoTeluguVoice")' not in js_res.text
             assert "updateModeBadge(data.assistant_mode)" in js_res.text
-            assert 'showNotice(t("errNoTeluguVoice"), false, true)' in js_res.text
 
             css_res = await client.get("/static/styles.css")
             assert css_res.status_code == 200
@@ -487,6 +488,7 @@ def _make_gemini_app(fake_create):
         gemini_chat_model="gemini-3.5-flash-lite",
         gemini_fallback_chat_model="gemini-3.1-flash-lite",
         gemini_tertiary_chat_model="gemini-3.6-flash",
+        router_url="",
         enable_gtts_demo_fallback=False,
     )
     app = create_app(settings)
@@ -821,11 +823,11 @@ def test_tts_endpoint_languages_and_gemini_audio() -> None:
     assert len(calls) == 4
 
 
-def test_tts_gemini_daily_quota_cooldown_and_gtts_fallback(monkeypatch) -> None:
+def test_tts_gtts_primary_native_telugu_and_gemini_secondary_cooldown(monkeypatch) -> None:
     import base64
 
     gemini_calls = 0
-    gtts_calls = 0
+    gtts_calls: list[tuple[str, str]] = []
 
     def fake_create(**kwargs):
         nonlocal gemini_calls
@@ -837,8 +839,7 @@ def test_tts_gemini_daily_quota_cooldown_and_gtts_fallback(monkeypatch) -> None:
     app = _make_tts_app(fake_create, enable_gtts=True)
 
     def fake_gtts(text: str, tts_language: str) -> bytes:
-        nonlocal gtts_calls
-        gtts_calls += 1
+        gtts_calls.append((text, tts_language))
         return b"ID3FAKE_MP3_" + tts_language.encode("utf-8")
 
     monkeypatch.setattr(app.state.speech_service, "_synthesize_with_gtts", fake_gtts)
@@ -846,36 +847,66 @@ def test_tts_gemini_daily_quota_cooldown_and_gtts_fallback(monkeypatch) -> None:
     async def run() -> None:
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+            # 1. With gTTS enabled, native Telugu & English use gTTS first without touching Gemini TTS
             r1 = await client.post(
                 "/api/tts",
-                json={"text": "First reply in Telugu నమస్కారం", "language": "te-IN"},
+                json={"text": "వరి పంటకు యూరియా వేయాలి.", "language": "te-IN"},
             )
             assert r1.status_code == 200
             d1 = r1.json()
             assert d1["tts_mode"] == "gtts"
             assert d1["tts_language"] == "te-IN"
             assert d1["audio_mime_type"] == "audio/mpeg"
-            assert d1["tts_fallback_reason"] == "gemini_daily_quota_exhausted"
-            assert base64.b64decode(d1["audio_base64"]).startswith(b"ID3FAKE_MP3_")
+            assert d1["tts_fallback_reason"] is None
+            assert base64.b64decode(d1["audio_base64"]).startswith(b"ID3FAKE_MP3_te-IN")
+            assert gemini_calls == 0
+
+            r2 = await client.post(
+                "/api/tts",
+                json={"text": "Apply balanced NPK fertilizer.", "language": "en-IN"},
+            )
+            assert r2.status_code == 200
+            assert r2.json()["tts_mode"] == "gtts"
+            assert r2.json()["tts_language"] == "en-IN"
+            assert gemini_calls == 0
+
+            # 2. If gTTS fails, secondary Gemini TTS runs; on 429 daily quota it enters cooldown
+            def failing_gtts(text: str, tts_language: str) -> bytes:
+                raise TimeoutError("gTTS network timeout")
+
+            monkeypatch.setattr(app.state.speech_service, "_synthesize_with_gtts", failing_gtts)
+            r3 = await client.post(
+                "/api/tts",
+                json={"text": "నమస్కారం రైతన్నా", "language": "te-IN"},
+            )
+            assert r3.status_code == 200
+            d3 = r3.json()
+            assert d3["tts_mode"] == "browser"
+            assert "gemini_daily_quota_exhausted" in (d3["tts_fallback_reason"] or "")
             remaining_cooldown = (
                 app.state.speech_service._gemini_tts_disabled_until - time.monotonic()
             )
             assert remaining_cooldown > 21 * 60 * 60 + 43 * 60 + 12
 
-            # Immediately subsequent request must skip Gemini TTS during cooldown
-            r2 = await client.post(
+            r4 = await client.post(
                 "/api/tts",
-                json={"text": "Second reply in English", "language": "en-IN"},
+                json={"text": "మరొక ప్రశ్న", "language": "te-IN"},
             )
-            assert r2.status_code == 200
-            d2 = r2.json()
-            assert d2["tts_mode"] == "gtts"
-            assert d2["tts_language"] == "en-IN"
-            assert d2["tts_fallback_reason"] == "gemini_daily_quota_exhausted"
+            assert r4.status_code == 200
+            assert r4.json()["tts_mode"] == "browser"
 
     asyncio.run(run())
+    assert len(gtts_calls) == 2
     assert gemini_calls == 1
-    assert gtts_calls == 2
+
+
+def test_telugu_script_prompt_instructions() -> None:
+    from app.services.ai_assistant import LANGUAGE_INSTRUCTIONS, SYSTEM_INSTRUCTION
+
+    assert "తెలుగు లిపి" in SYSTEM_INSTRUCTION
+    assert "2 short sentences max" in SYSTEM_INSTRUCTION
+    assert "తెలుగు లిపి" in LANGUAGE_INSTRUCTIONS["te-en"]
+    assert "తెలుగు లిపి" in LANGUAGE_INSTRUCTIONS["te-IN"]
 
 
 def test_tts_gtts_failure_cooldown_and_browser_fallback(monkeypatch) -> None:
@@ -926,3 +957,163 @@ def test_tts_gtts_failure_cooldown_and_browser_fallback(monkeypatch) -> None:
     asyncio.run(run())
     assert gemini_calls == 1
     assert gtts_calls == 1
+
+
+def test_semantic_router_cache_hit_and_timeout_fallback(monkeypatch) -> None:
+    import app.services.ai_assistant as ai_mod
+
+    router_requests: list[dict] = []
+    gemini_calls: list[str] = []
+    router_behavior = {"mode": "cache_hit"}
+
+    class _FakeRouterResponse:
+        def __init__(self, status_code: int, payload: dict) -> None:
+            self.status_code = status_code
+            self._payload = payload
+
+        def json(self) -> dict:
+            return self._payload
+
+    class _FakeAsyncRouterClient:
+        def __init__(self, *args, **kwargs) -> None:
+            self.timeout = kwargs.get("timeout")
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+        async def post(self, url: str, json: dict | None = None):
+            router_requests.append({"url": url, "json": json, "timeout": self.timeout})
+            if router_behavior["mode"] == "timeout":
+                raise httpx.ReadTimeout("Simulated Render cold-start timeout")
+            if router_behavior["mode"] == "miss":
+                return _FakeRouterResponse(
+                    200,
+                    {
+                        "response": "Apply balanced NPK and avoid overwatering.",
+                        "cache_hit": False,
+                        "model_used": "gemini-3.1-flash-lite",
+                        "latency_ms": 285.0,
+                    },
+                )
+            return _FakeRouterResponse(
+                200,
+                {
+                    "response": "Spray neem oil (1500 ppm) in the evening to control whiteflies.",
+                    "cache_hit": True,
+                    "model_used": "semantic-cache",
+                    "latency_ms": 42.4,
+                },
+            )
+
+    real_async_client = httpx.AsyncClient
+
+    class _RoutingAsyncClient:
+        def __new__(cls, *args, **kwargs):
+            if "transport" in kwargs:
+                return real_async_client(*args, **kwargs)
+            return _FakeAsyncRouterClient(*args, **kwargs)
+
+    monkeypatch.setattr(ai_mod.httpx, "AsyncClient", _RoutingAsyncClient)
+
+    def fake_gemini_create(**kwargs):
+        gemini_calls.append(kwargs["model"])
+        return type(
+            "R",
+            (),
+            {
+                "output_text": '{"reply_text": "Gemini fallback answer: inspect lower leaf surface and consult local RBK.", "detected_topic": "Pest Inspection"}'
+            },
+        )()
+
+    settings = Settings(
+        gemini_api_key="test-fake-key-for-unit-test",
+        demo_mode=False,
+        gemini_chat_model="gemini-3.5-flash-lite",
+        gemini_fallback_chat_model="gemini-3.1-flash-lite",
+        gemini_tertiary_chat_model="gemini-3.6-flash",
+        router_url="https://semantic-cache-router.onrender.com/ask",
+        router_timeout_seconds=1.0,
+        enable_gtts_demo_fallback=False,
+    )
+    default_settings = Settings(_env_file=None)
+    assert default_settings.router_timeout_seconds == 1.0
+    assert default_settings.gemini_chat_model == "gemini-2.5-flash"
+    assert default_settings.gemini_fallback_chat_model == "gemini-2.0-flash"
+    assert default_settings.gemini_timeout_seconds == 6.0
+    app = create_app(settings)
+
+    class _FakeInteractions:
+        def create(self, **kwargs):
+            return fake_gemini_create(**kwargs)
+
+    class _FakeClient:
+        interactions = _FakeInteractions()
+
+    app.state.assistant_service._client = _FakeClient()
+
+    async def run() -> None:
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+            # 1. Cache hit from router -> returns router answer + telemetry without calling Gemini
+            router_behavior["mode"] = "cache_hit"
+            r_hit = await client.post(
+                "/api/chat",
+                json={"text": "How to control whiteflies in chilli?", "language": "en-IN", "include_tts": False},
+            )
+            assert r_hit.status_code == 200
+            d_hit = r_hit.json()
+            assert d_hit["assistant_mode"] == "gemini"
+            assert "neem oil" in d_hit["reply_text"]
+            assert d_hit["router_telemetry"] == {
+                "cache_hit": True,
+                "model_used": "semantic-cache",
+                "latency_ms": 42.4,
+            }
+            assert d_hit["history"][-1]["router_telemetry"] == d_hit["router_telemetry"]
+            assert len(gemini_calls) == 0
+
+            # 2. Router miss -> returns router answer + Smart Routed telemetry
+            router_behavior["mode"] = "miss"
+            r_miss = await client.post(
+                "/api/chat",
+                json={"text": "How to prevent root rot in tomato?", "language": "en-IN", "include_tts": False},
+            )
+            assert r_miss.status_code == 200
+            d_miss = r_miss.json()
+            assert d_miss["router_telemetry"]["cache_hit"] is False
+            assert d_miss["router_telemetry"]["model_used"] == "gemini-3.1-flash-lite"
+            assert len(gemini_calls) == 0
+
+            # 3. Router timeout -> seamlessly falls back to Gemini cascade
+            router_behavior["mode"] = "timeout"
+            r_timeout = await client.post(
+                "/api/chat",
+                json={"text": "My paddy leaves have brown spots", "language": "en-IN", "include_tts": False},
+            )
+            assert r_timeout.status_code == 200
+            d_timeout = r_timeout.json()
+            assert d_timeout["assistant_mode"] == "gemini"
+            assert d_timeout["router_telemetry"] is None
+            assert "Gemini fallback answer" in d_timeout["reply_text"]
+            assert gemini_calls == ["gemini-3.5-flash-lite"]
+
+            # 4. Crop photo upload -> skips router completely and uses Gemini directly
+            r_photo = await client.post(
+                "/api/photo-turn",
+                data={"text": "What disease is on this leaf?", "language": "en-IN", "include_tts": "false"},
+                files={"image": ("leaf.jpg", b"\xff\xd8\xff\xe0FAKEJPEG", "image/jpeg")},
+            )
+            assert r_photo.status_code == 200
+            d_photo = r_photo.json()
+            assert d_photo["router_telemetry"] is None
+            assert gemini_calls == ["gemini-3.5-flash-lite", "gemini-3.5-flash-lite"]
+
+    asyncio.run(run())
+    assert len(router_requests) == 3
+    assert router_requests[0]["url"] == "https://semantic-cache-router.onrender.com/ask"
+    assert "2 short" in router_requests[0]["json"]["prompt"]
+    assert "How to control whiteflies in chilli?" in router_requests[0]["json"]["prompt"]
+    assert router_requests[0]["timeout"] == 1.0
