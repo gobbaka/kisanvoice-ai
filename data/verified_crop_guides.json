@@ -1,0 +1,229 @@
+{
+  "version": "2026.1",
+  "guides": [
+    {
+      "id": "paddy-leaf-yellowing",
+      "crop": "Paddy",
+      "aliases": ["paddy", "rice", "వరి", "vari", "dhan", "dhanyam"],
+      "conditions": ["yellow", "yellowing", "పసుపు", "pasupu", "urea", "యూరియా", "nitrogen", "zinc", "జింక్", "spot", "blight", "hopper", "bph"],
+      "verified_source": "ICAR-IIRR & PJTSAU Paddy Advisory Guide",
+      "verification_tag": "Verified against ICAR-IIRR / PJTSAU RBK Guide",
+      "treatment_steps": {
+        "en": [
+          "Drain standing water temporarily for 24-48 hours if fields are waterlogged so roots can breathe.",
+          "Inspect lower vs upper leaves: uniform lower yellowing suggests nitrogen shortage, while rusty patches suggest zinc deficiency.",
+          "Apply balanced split nutrition or recommended foliar spray only during cool morning hours and monitor leaf recovery over 5 days."
+        ],
+        "te": [
+          "పొలంలో ఎక్కువ నీరు నిలిచి ఉంటే 24-48 గంటలు నీటిని తీసి వేర్లకు గాలి అందేలా చూడండి.",
+          "కింది ఆకులు పసుపుగా ఉంటే నత్రజని లోపం, తుప్పు రంగు మచ్చలు ఉంటే జింక్ లోపం కావచ్చు అని గమనించండి.",
+          "సమతుల్య ఎరువులు లేదా అవసరమైన పిచికారీ ఉదయం వేళల్లో మాత్రమే చేసి 5 రోజులు పంట మార్పును గమనించండి."
+        ]
+      },
+      "safe_dosage": {
+        "en": "Avoid excessive single-dose Urea; confirm exact Urea / Zinc Sulfate dosage with your local RBK or KVK officer based on crop age and Leaf Colour Chart (LCC).",
+        "te": "ఒకేసారి ఎక్కువ యూరియా వేయకండి; పంట వయసు మరియు లీఫ్ కలర్ చార్ట్ (LCC) ప్రకారం ఖచ్చితమైన యూరియా లేదా జింక్ మోతాదును స్థానిక RBK లేదా KVK అధికారితో నిర్ధారించుకోండి."
+      },
+      "safety_precautions": {
+        "en": "Do not apply fertilizers or sprays during heavy rain or strong midday sun. Wear gloves and keep pesticides away from drinking water and livestock.",
+        "te": "భారీ వర్షం లేదా మధ్యాహ్నం ఎండ ఎక్కువగా ఉన్నప్పుడు ఎరువులు, మందులు వాడకండి. చేతి తొడుగులు ధరించి తాగునీరు, పశువులకు దూరంగా ఉంచండి."
+      },
+      "escalation_guidance": {
+        "en": "If yellowing continues or brown plant hoppers (BPH) / fungal lesions appear at stem base, stop extra nitrogen immediately, part the plant hills for sunlight, and consult your local RBK Agriculture Officer with close-up stem and leaf photos.",
+        "te": "5 రోజుల తర్వాత కూడా ఆకులు పసుపుగా మారడం తగ్గకపోతే లేదా మొక్క మొదట్లో దోమ/తెగులు కనిపిస్తే వెంటనే యూరియా ఆపి, స్థానిక RBK వ్యవసాయ అధికారిని కలిసి మొక్క నమూనా చూపించండి."
+      }
+    },
+    {
+      "id": "chilli-sucking-pests-curl",
+      "crop": "Chilli",
+      "aliases": ["chilli", "chili", "mirchi", "మిర్చి", "mirapa", "మిరప", "pepper"],
+      "conditions": ["curl", "ముడత", "thrips", "తామర", "mite", "whitefly", "white", "తెల్ల", "insects", "aphid", "leaf", "virus"],
+      "verified_source": "ICAR-IIVR & ANGRAU Chilli IPM Protocol",
+      "verification_tag": "Verified against ICAR-IIVR / ANGRAU IPM Guide",
+      "treatment_steps": {
+        "en": [
+          "Check under curled leaves for tiny thrips, mites, or whiteflies, and install 6-8 yellow/blue sticky traps per acre.",
+          "Remove and bury severely virus-stunted plants early to protect nearby healthy chilli plants.",
+          "Spray 1500 ppm neem oil thoroughly on leaf undersides during cool evening hours; re-check fresh shoots after 5 days."
+        ],
+        "te": [
+          "ముడుచుకున్న ఆకుల కింద తామర పురుగులు, నల్లి లేదా తెల్లదోమ ఉందో చూసి ఎకరానికి 6-8 పసుపు/నీలం జిగురు అట్టలు పెట్టండి.",
+          "వైరస్ వల్ల పూర్తిగా ఎదగని మొక్కలను వెంటనే తీసి పొలం బయట పాతిపెట్టండి.",
+          "సాయంత్రం చల్లటి సమయంలో ఆకుల కింది భాగానికి 1500 ppm వేప నూనె పిచికారీ చేసి 5 రోజుల తర్వాత కొత్త చిగుళ్లను గమనించండి."
+        ]
+      },
+      "safe_dosage": {
+        "en": "First line: Neem oil (1500 ppm) botanical spray; confirm any targeted acaricide or systemic insecticide dosage with your local RBK / KVK Agriculture Officer.",
+        "te": "మొదటి దశలో వేప నూనె (1500 ppm) పిచికారీ సురక్షితం; రసాయన మందుల అవసరం ఉంటే ఖచ్చితమైన మోతాదును స్థానిక RBK లేదా KVK అధికారితో నిర్ధారించుకోండి."
+      },
+      "safety_precautions": {
+        "en": "Spray only in calm evening air, never mix incompatible pesticides together, and maintain a safe pre-harvest waiting interval before picking green chillies.",
+        "te": "గాలి తక్కువగా ఉన్న సాయంత్రం మాత్రమే పిచికారీ చేయండి; వేర్వేరు మందులను కలపకండి మరియు కోతకు ముందు సురక్షిత విరామ సమయం పాటించండి."
+      },
+      "escalation_guidance": {
+        "en": "If new apical leaves continue curling upward (thrips) or downward (mites) after 5 days, escalate to your local RBK / KVK Horticulture Officer to confirm pest type before choosing a single specific rotation spray.",
+        "te": "5 రోజుల తర్వాత కూడా కొత్త చిగుర్లు పైకి లేదా కిందికి ముడుచుకుంటుంటే తదుపరి సురక్షిత మందు ఎంపిక కోసం స్థానిక RBK లేదా KVK ఉద్యానవన అధికారిని వెంటనే సంప్రదించండి."
+      }
+    },
+    {
+      "id": "cotton-bollworm-sucking",
+      "crop": "Cotton",
+      "aliases": ["cotton", "పత్తి", "patti", "kapas"],
+      "conditions": ["bollworm", "గులాబీ", "pink", "whitefly", "aphid", "jassid", "wilt", "leaf", "pest", "worm"],
+      "verified_source": "ICAR-CICR Cotton Pest Management Advisory",
+      "verification_tag": "Verified against ICAR-CICR Cotton IPM Guide",
+      "treatment_steps": {
+        "en": [
+          "Install 4-5 pheromone traps per acre to monitor pink bollworm moth activity and inspect rosette flowers.",
+          "Pluck and destroy infested flared squares or rosette flowers rather than letting larvae spread.",
+          "Apply neem-based botanical spray in the evening on early sucking pests and monitor field thresholds for 5 days."
+        ],
+        "te": [
+          "గులాబీ రంగు పురుగు పర్యవేక్షణకు ఎకరానికి 4-5 లింగాకర్షక బుట్టలు పెట్టి గులాబీ పువ్వులను పరిశీలించండి.",
+          "పురుగు సోకిన పూలు, మొగ్గలను ఏరి పొలం నుండి దూరంగా నాశనం చేయండి.",
+          "సాయంత్రం వేప నూనె పిచికారీ చేసి 5 రోజుల పాటు పురుగు తీవ్రతను గమనించండి."
+        ]
+      },
+      "safe_dosage": {
+        "en": "Spray chemical insecticides only if Economic Threshold Level (ETL) is crossed; confirm exact chemical choice and dosage with your local RBK or KVK Agriculture Officer.",
+        "te": "పురుగు నష్టం ఆర్థిక పరిమితి (ETL) దాటితే మాత్రమే రసాయన మందులు వాడండి; ఖచ్చితమైన మందు, మోతాదును స్థానిక RBK లేదా KVK అధికారితో నిర్ధారించుకోండి."
+      },
+      "safety_precautions": {
+        "en": "Avoid synthetic pyrethroids early in the season as they trigger whitefly resurgence. Always wear protective mask and gloves during spraying.",
+        "te": "ప్రారంభ దశలో సింథటిక్ పైరెథ్రాయిడ్ మందులు వాడకండి — అవి తెల్లదోమను పెంచుతాయి. పిచికారీ సమయంలో మాస్క్, గ్లౌజులు ధరించండి."
+      },
+      "escalation_guidance": {
+        "en": "If pink bollworm or whitefly crosses threshold after 5 days, avoid unguided tank-mixes and take 3-5 affected bolls/leaves to your local RBK / KVK Agriculture Officer for ETL-approved intervention.",
+        "te": "5 రోజుల తర్వాత కూడా పురుగు తీవ్రత తగ్గకపోతే సొంతంగా మందులు కలపకుండా దెబ్బతిన్న కాయలు, ఆకులను స్థానిక RBK లేదా KVK అధికారికి చూపించి తగిన సిఫారసు తీసుకోండి."
+      }
+    },
+    {
+      "id": "tomato-blight-wilt",
+      "crop": "Tomato",
+      "aliases": ["tomato", "టమోటా", "టమాటా", "tamata"],
+      "conditions": ["blight", "curl", "wilt", "spot", "spots", "borer", "yield", "flower", "drop", "rot", "yellow"],
+      "verified_source": "ICAR-IIHR Tomato Integrated Advisory",
+      "verification_tag": "Verified against ICAR-IIHR Horticulture Guide",
+      "treatment_steps": {
+        "en": [
+          "Prune lower infected leaves touching soil and provide bamboo/trellis staking for air circulation.",
+          "Water regularly at the root zone in the morning; avoid overhead splashing that spreads early/late blight spores.",
+          "Use yellow sticky traps for whiteflies and check fruit/leaf spot progression after 5 days."
+        ],
+        "te": [
+          "నేలకు ఆనుతున్న కింది రోగగ్రస్త ఆకులను కత్తిరించి తీసివేసి, మొక్కలకు కర్రలతో ఊతం కట్టండి.",
+          "ఆకులపై నీరు పడకుండా ఉదయం వేళల్లో వేర్ల దగ్గర మాత్రమే తగినంత నీరు ఇవ్వండి.",
+          "తెల్లదోమ నియంత్రణకు పసుపు జిగురు అట్టలు పెట్టి 5 రోజుల తర్వాత కొత్త మచ్చలు ఉన్నాయో గమనించండి."
+        ]
+      },
+      "safe_dosage": {
+        "en": "Confirm specific fungicide (e.g., copper-based or recommended protectant) dosage and safe pre-harvest interval with your local RBK or KVK officer.",
+        "te": "తెగులు మందు మోతాదు మరియు కోతకు ముందు విరామ కాలాన్ని స్థానిక RBK లేదా KVK ఉద్యానవన అధికారితో నిర్ధారించుకోండి."
+      },
+      "safety_precautions": {
+        "en": "Do not harvest ripe tomatoes immediately after spraying; strictly follow waiting periods on the label and avoid excess watering in heavy clay soils.",
+        "te": "మందు పిచికారీ చేసిన వెంటనే పండ్లను కోయకండి; లేబుల్‌పై ఉన్న విరామ కాలాన్ని పాటించండి మరియు పొలంలో నీరు నిలవకుండా చూడండి."
+      },
+      "escalation_guidance": {
+        "en": "If sudden whole-plant wilting or dark stem lesions spread within 5 days, isolate affected plants immediately and consult your local KVK / Horticulture Officer to check for bacterial vs fungal wilt.",
+        "te": "5 రోజుల్లో మొక్కలు మొత్తం వాడిపోవడం లేదా కాండంపై నల్ల మచ్చలు పెరిగితే సోకిన మొక్కలను వేరు చేసి, బాక్టీరియా/ఫంగస్ నిర్ధారణ కోసం స్థానిక KVK అధికారిని సంప్రదించండి."
+      }
+    },
+    {
+      "id": "brinjal-shoot-fruit-borer",
+      "crop": "Brinjal",
+      "aliases": ["brinjal", "eggplant", "వంకాయ", "vankaya"],
+      "conditions": ["borer", "droop", "wilt", "shoot", "fruit", "hole", "spot", "mildew", "pest", "పురుగు"],
+      "verified_source": "ICAR-IIVR Brinjal IPM Guidelines",
+      "verification_tag": "Verified against ICAR-IIVR Brinjal IPM Guide",
+      "treatment_steps": {
+        "en": [
+          "Clip and destroy drooping/wilted tender shoots cleanly below the entry hole every 3-4 days.",
+          "Install 4-5 Leucinodes pheromone traps per acre to catch adult fruit & shoot borer moths.",
+          "Keep field weeds clear and inspect newly emerging shoots and young fruits after 5 days."
+        ],
+        "te": [
+          "వాడిపోయిన లేదా రంధ్రం ఉన్న లేత కొమ్మలను ప్రతి 3-4 రోజులకు ఒకసారి కత్తిరించి పొలం బయట నాశనం చేయండి.",
+          "వంకాయ కొమ్మ మరియు కాయ తొలుచు పురుగు నివారణకు ఎకరానికి 4-5 లింగాకర్షక బుట్టలు అమర్చండి.",
+          "పొలంలో కలుపు తీసి, 5 రోజుల తర్వాత కొత్త చిగుళ్లు, పిందెలను పరిశీలించండి."
+        ]
+      },
+      "safe_dosage": {
+        "en": "Avoid frequent broad-spectrum chemical sprays on edible brinjal; confirm safe neem or biopesticide dosage with your local RBK / KVK Agriculture Officer.",
+        "te": "తినే వంకాయలపై తరచుగా విషపూరిత రసాయనాలు వాడకండి; సురక్షిత వేప లేదా జీవ నియంత్రణ మందు మోతాదును స్థానిక RBK లేదా KVK అధికారితో నిర్ధారించుకోండి."
+      },
+      "safety_precautions": {
+        "en": "Never bury bored fruits inside the same field; burn or compost away from the crop and observe waiting periods before harvesting.",
+        "te": "పురుగు పట్టిన కాయలను పొలంలోనే వదిలేయకండి; దూరంగా నాశనం చేసి, పిచికారీ తర్వాత కోత విరామ సమయాన్ని పాటించండి."
+      },
+      "escalation_guidance": {
+        "en": "If >5% shoots or fruits continue showing borer damage after trapping and clipping, consult your local RBK / Horticulture Officer for a safe targeted biopesticide (e.g., Bt) or selective schedule.",
+        "te": "బుట్టలు మరియు కొమ్మల కత్తిరింపు తర్వాత కూడా 5% పైగా పురుగు నష్టం కొనసాగితే సురక్షిత జీవ/ప్రత్యేక నివారణ కోసం స్థానిక RBK లేదా ఉద్యానవన అధికారిని సంప్రదించండి."
+      }
+    },
+    {
+      "id": "rose-black-spot-thrips",
+      "crop": "Rose",
+      "aliases": ["rose", "గులాబీ", "gulabi", "flower", "పువ్వు"],
+      "conditions": ["black spot", "spot", "thrips", "aphid", "mite", "yellow", "powdery", "mildew", "curl", "pruning"],
+      "verified_source": "ICAR-IIHR Floriculture & Rose Care Guide",
+      "verification_tag": "Verified against ICAR-IIHR Floriculture Guide",
+      "treatment_steps": {
+        "en": [
+          "Prune blackened or mildewed leaves and clean fallen leaves around the root zone to cut fungal re-infection.",
+          "Water only near the soil base in the morning, ensuring full sunlight and good spacing between bushes.",
+          "Apply gentle evening neem oil mist on tender buds if aphids/thrips are visible and review new buds after 5 days."
+        ],
+        "te": [
+          "నల్ల మచ్చలు లేదా బూజు ఉన్న ఆకులను కత్తిరించి, మొక్క కింద రాలిన ఆకులను శుభ్రం చేయండి.",
+          "ఆకులను తడపకుండా ఉదయం వేళల్లో నేల దగ్గర మాత్రమే నీరు పోసి మంచి ఎండ తగిలేలా చూడండి.",
+          "మొగ్గలపై పేనుబంక లేదా తామర పురుగు ఉంటే సాయంత్రం తేలికపాటి వేప నూనె పిచికారీ చేసి 5 రోజుల తర్వాత కొత్త మొగ్గలను గమనించండి."
+        ]
+      },
+      "safe_dosage": {
+        "en": "Use mild evening botanical care first; confirm exact fungicide/miticide strength with your local horticulture or KVK advisor.",
+        "te": "ముందుగా సాయంత్రం సున్నితమైన వేప నూనె వాడండి; ఫంగస్ మందు అవసరమైతే స్థానిక ఉద్యానవన లేదా KVK అధికారితో మోతాదు నిర్ధారించుకోండి."
+      },
+      "safety_precautions": {
+        "en": "Do not spray oil-based solutions in hot afternoon sun, as rose petals and tender leaves scorch easily.",
+        "te": "మధ్యాహ్నం ఎండలో నూనె ఆధారిత పిచికారీలు చేయకండి — గులాబీ ఆకులు, మొగ్గలు మాడిపోతాయి."
+      },
+      "escalation_guidance": {
+        "en": "If buds stay deformed or powdery mildew spreads despite pruning and morning watering, consult your local RBK / Horticulture Officer with a bud sample.",
+        "te": "కత్తిరింపు మరియు నీటి నియంత్రణ తర్వాత కూడా మొగ్గలు వంకరగా ఉంటే లేదా బూజు తగ్గకపోతే స్థానిక RBK లేదా ఉద్యానవన అధికారికి నమూనా చూపించండి."
+      }
+    },
+    {
+      "id": "general-crop-advisory",
+      "crop": "General Crop",
+      "aliases": [],
+      "conditions": [],
+      "verified_source": "ICAR & State RBK General Good Agricultural Practices",
+      "verification_tag": "Verified against ICAR / Local RBK Safety Checklist",
+      "treatment_steps": {
+        "en": [
+          "Inspect both upper and lower leaf surfaces, stem base, and soil moisture to separate water stress from pests or nutrient gaps.",
+          "Remove visibly rotten or heavily infested leaves and fix drainage or morning watering schedules immediately.",
+          "Monitor changes over the next 5 days and record whether symptoms improve before applying any strong chemical inputs."
+        ],
+        "te": [
+          "ఆకుల పైభాగం, కింది భాగం, కాండం మరియు నేల తేమను పరిశీలించి నీటి సమస్యనా లేక పురుగు/పోషక లోపమా గమనించండి.",
+          "కుళ్లిన లేదా ఎక్కువగా దెబ్బతిన్న ఆకులను తీసివేసి పొలంలో నీటి నిల్వ లేకుండా జాగ్రత్త తీసుకోండి.",
+          "తదుపరి 5 రోజులు పంటలో వచ్చే మార్పును గమనించి, బలమైన రసాయనాలు వాడే ముందు పరిస్థితి మెరుగైందో చూడండి."
+        ]
+      },
+      "safe_dosage": {
+        "en": "Never spray unknown pesticide mixtures; verify exact crop-stage dosage with your nearest RBK, KVK, or local Agriculture Officer.",
+        "te": "తెలియని మందులను కలిపి పిచికారీ చేయకండి; పంట దశకు తగిన ఖచ్చితమైన మోతాదును స్థానిక RBK, KVK లేదా వ్యవసాయ అధికారితో నిర్ధారించుకోండి."
+      },
+      "safety_precautions": {
+        "en": "Use protective gloves/mask, spray during calm morning or evening hours, and follow label safety intervals.",
+        "te": "పిచికారీ చేసేటప్పుడు మాస్క్, గ్లౌజులు వాడండి; గాలి లేని ఉదయం లేదా సాయంత్రం మాత్రమే పిచికారీ చేయండి."
+      },
+      "escalation_guidance": {
+        "en": "Since first-line steps did not fully resolve the issue after check-in, visit your nearest Rythu Bharosa Kendra (RBK) or KVK Agriculture Officer with fresh plant samples or photos for field-level verification.",
+        "te": "మొదటి దశ సూచనలతో సమస్య పూర్తిగా తగ్గనందున, తాజా మొక్క నమూనా లేదా ఫోటోలతో మీ సమీప RBK లేదా KVK వ్యవసాయ అధికారిని సంప్రదించి క్షేత్ర స్థాయి నిర్ధారణ పొందండి."
+      }
+    }
+  ]
+}

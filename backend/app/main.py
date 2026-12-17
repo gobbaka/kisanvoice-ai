@@ -4,14 +4,18 @@ import logging
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import Settings, get_settings
 from app.models import (
+    CaseOutcomeRequest,
+    CaseOutcomeResponse,
+    CasesListResponse,
     ConversationTurnResponse,
+    DiagnoseResponse,
     HealthResponse,
     LanguageCode,
     LanguageOption,
@@ -21,9 +25,12 @@ from app.models import (
     TTSRequest,
     TTSResponse,
 )
+from app.services.advisory_verifier import AdvisoryVerifier
 from app.services.ai_assistant import AgriAssistantService
+from app.services.case_tracker import CaseTracker
+from app.services.diagnosis_service import DiagnosisService
 from app.services.session_store import SessionStore
-from app.services.speech import SpeechService, SpeechTranscriptionError
+from app.services.speech import SpeechService, SpeechTranscriptionError, resolve_tts_language
 
 ALLOWED_IMAGE_MIMES = {"image/jpeg", "image/png", "image/webp"}
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -68,11 +75,14 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
     )
     speech_service = SpeechService(active_settings)
     assistant_service = AgriAssistantService(active_settings)
+    advisory_verifier = AdvisoryVerifier(active_settings.crop_guides_path)
+    diagnosis_service = DiagnosisService(assistant_service, advisory_verifier)
+    case_tracker = CaseTracker(active_settings.sqlite_db_path)
 
     app = FastAPI(
         title="KisanVoice AI",
-        description="Voice-first multilingual agricultural assistant for Indian farmers",
-        version="0.1.0",
+        description="Closed-loop multilingual crop diagnosis & advisory system for Indian farmers",
+        version="0.2.0",
     )
 
     app.add_middleware(
@@ -87,14 +97,29 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
     app.state.session_store = session_store
     app.state.speech_service = speech_service
     app.state.assistant_service = assistant_service
+    app.state.advisory_verifier = advisory_verifier
+    app.state.diagnosis_service = diagnosis_service
+    app.state.case_tracker = case_tracker
 
     @app.get("/api/health", response_model=HealthResponse)
     async def health_check() -> HealthResponse:
         mode = "gemini" if active_settings.is_gemini_enabled else "demo"
+        try:
+            db_status = case_tracker.check_health()
+            metrics = case_tracker.get_metrics()
+            total_cases = metrics.total_cases_diagnosed
+        except Exception as exc:
+            logger.warning("SQLite health check failed: %s", exc)
+            db_status = "error"
+            total_cases = 0
+
         return HealthResponse(
             status="ok",
             mode=mode,
             gemini_configured=active_settings.is_gemini_enabled,
+            gemini_mode="Live" if active_settings.is_gemini_enabled else "Demo",
+            db_status=db_status,
+            total_tracked_cases=total_cases,
             supported_languages=SUPPORTED_LANGUAGES,
         )
 
@@ -254,6 +279,197 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
         """Clear a conversation session."""
         session_store.clear(session_id)
         return {"status": "cleared", "session_id": session_id}
+
+    @app.post("/api/diagnose", response_model=DiagnoseResponse)
+    async def diagnose_crop(request: Request) -> DiagnoseResponse:
+        """Closed-loop diagnosis endpoint supporting JSON or multipart image/audio uploads."""
+        content_type = (request.headers.get("content-type") or "").lower()
+        language: LanguageCode = "te-en"
+        session_id: Optional[str] = None
+        query_text = ""
+        source = "text"
+        transcription_mode = "text_input"
+        image_bytes: bytes | None = None
+        image_mime: str | None = None
+
+        if "multipart/form-data" in content_type:
+            form = await request.form()
+            raw_lang = str(form.get("language") or "te-en")
+            if raw_lang in ("te-IN", "te-en", "en-IN"):
+                language = raw_lang  # type: ignore[assignment]
+            raw_sid = form.get("session_id")
+            session_id = str(raw_sid).strip() if raw_sid else None
+            raw_query = form.get("query") or form.get("text") or ""
+            query_text = str(raw_query).strip()
+            browser_transcript = str(form.get("browser_transcript") or "").strip()
+
+            upload_image = form.get("image")
+            if isinstance(upload_image, UploadFile) or hasattr(upload_image, "read"):
+                image_bytes, image_mime = await _read_validated_image(upload_image)  # type: ignore[arg-type]
+
+            upload_audio = form.get("audio")
+            if isinstance(upload_audio, UploadFile) or hasattr(upload_audio, "read"):
+                audio_bytes = await upload_audio.read()  # type: ignore[union-attr]
+                if len(audio_bytes) > MAX_AUDIO_BYTES:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Audio recording is too large (max 10 MB). Please record a shorter message.",
+                    )
+                if audio_bytes or browser_transcript:
+                    session_tmp = session_store.get_or_create(session_id=session_id, language=language)
+                    try:
+                        tr = await speech_service.transcribe_audio(
+                            audio_bytes=audio_bytes,
+                            mime_type=getattr(upload_audio, "content_type", None),
+                            language=language,
+                            browser_transcript=browser_transcript,
+                            turn_index=len(session_tmp.messages) // 2,
+                        )
+                        query_text = tr.text
+                        transcription_mode = tr.mode
+                        source = "voice"
+                    except SpeechTranscriptionError as exc:
+                        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        else:
+            try:
+                body = await request.json()
+            except Exception as exc:
+                raise HTTPException(status_code=400, detail="Invalid JSON request body.") from exc
+            if not isinstance(body, dict):
+                raise HTTPException(status_code=400, detail="JSON body must be an object.")
+            raw_lang = str(body.get("language") or "te-en")
+            if raw_lang in ("te-IN", "te-en", "en-IN"):
+                language = raw_lang  # type: ignore[assignment]
+            raw_sid = body.get("session_id")
+            session_id = str(raw_sid).strip() if raw_sid else None
+            query_text = str(body.get("query") or body.get("text") or "").strip()
+
+        if not query_text and image_bytes:
+            source = "photo"
+            transcription_mode = "photo_input"
+            query_text = {
+                "te-IN": "ఈ పంట ఫోటోను పరిశీలించి సాధ్యమైన కారణాలు మరియు సురక్షిత సూచనలు చెప్పండి.",
+                "te-en": "Ee crop photo chusi possible causes mariyu safe next steps cheppandi.",
+                "en-IN": "Please examine this crop photo and explain possible causes and safe next steps.",
+            }[language]
+        elif image_bytes and source == "text":
+            source = "photo"
+
+        if not query_text:
+            raise HTTPException(
+                status_code=400,
+                detail="Please describe your crop problem or attach a crop photo.",
+            )
+
+        session = session_store.get_or_create(session_id=session_id, language=language)
+        bundle = await diagnosis_service.diagnose(
+            session=session,
+            user_text=query_text,
+            language=language,
+            image_bytes=image_bytes,
+            image_mime_type=image_mime,
+        )
+
+        session_store.add_message(
+            session_id=session.session_id,
+            role="user",
+            text=query_text,
+            language=language,
+            source=source,
+            transcription_mode=transcription_mode,
+            has_image=bool(image_bytes),
+        )
+        session_store.add_message(
+            session_id=session.session_id,
+            role="assistant",
+            text=bundle.ai_reply.reply_text,
+            language=language,
+            source="voice",
+            detected_topic=bundle.ai_reply.detected_topic,
+            follow_up_questions=bundle.ai_reply.follow_up_questions,
+            assistant_mode=bundle.ai_reply.assistant_mode,
+            router_telemetry=bundle.ai_reply.router_telemetry,
+            references=bundle.ai_reply.references,
+        )
+
+        tracked_case = case_tracker.create_case(
+            language=language,
+            crop=bundle.verified.crop,
+            symptom_query=query_text,
+            diagnosis_summary=bundle.ai_reply.reply_text,
+            detected_topic=bundle.ai_reply.detected_topic,
+            tts_summary=bundle.tts_summary,
+            treatment_steps=bundle.verified.treatment_steps,
+            safe_dosage=bundle.verified.safe_dosage,
+            safety_precautions=bundle.verified.safety_precautions,
+            verification_tag=bundle.verified.verification_tag,
+            verified_source=bundle.verified.verified_source,
+            assistant_mode=bundle.ai_reply.assistant_mode,
+            has_image=bool(image_bytes),
+        )
+        tts_lang = resolve_tts_language(bundle.tts_summary or bundle.ai_reply.reply_text, language)
+
+        return DiagnoseResponse(
+            case_id=tracked_case.case_id,
+            status=tracked_case.status,
+            followup_due_date=tracked_case.followup_due_date,
+            crop=tracked_case.crop,
+            detected_topic=tracked_case.detected_topic,
+            diagnosis_summary=tracked_case.diagnosis_summary,
+            treatment_steps=tracked_case.treatment_steps,
+            safe_dosage=tracked_case.safe_dosage,
+            safety_precautions=tracked_case.safety_precautions,
+            verification_tag=tracked_case.verification_tag,
+            verified_source=tracked_case.verified_source,
+            tts_summary=tracked_case.tts_summary,
+            tts_language=tts_lang,
+            language=language,
+            assistant_mode=bundle.ai_reply.assistant_mode,
+            fallback_reason=bundle.ai_reply.fallback_reason,
+            router_telemetry=bundle.ai_reply.router_telemetry,
+            references=bundle.ai_reply.references,
+            case=tracked_case,
+        )
+
+    @app.get("/api/cases", response_model=CasesListResponse)
+    async def list_cases() -> CasesListResponse:
+        """List all tracked farmer advisory cases and live impact metrics."""
+        return CasesListResponse(
+            cases=case_tracker.list_cases(),
+            metrics=case_tracker.get_metrics(),
+        )
+
+    @app.post("/api/cases/{case_id}/outcome", response_model=CaseOutcomeResponse)
+    async def record_case_outcome(
+        case_id: str,
+        payload: CaseOutcomeRequest,
+    ) -> CaseOutcomeResponse:
+        """Record farmer treatment outcome and auto-escalate with second-line guidance if needed."""
+        existing = case_tracker.get_case(case_id)
+        if existing is None:
+            raise HTTPException(status_code=404, detail=f"Case '{case_id}' not found.")
+
+        second_line_advice = advisory_verifier.build_escalation_advice(
+            crop=existing.crop,
+            symptom_query=existing.symptom_query,
+            detected_topic=existing.detected_topic,
+            outcome=payload.outcome,
+            farmer_notes=payload.farmer_notes,
+            language=existing.language,
+        )
+        updated = case_tracker.record_outcome(
+            case_id=case_id,
+            outcome=payload.outcome,
+            farmer_notes=payload.farmer_notes,
+            second_line_advice=second_line_advice,
+        )
+        if updated is None:
+            raise HTTPException(status_code=404, detail=f"Case '{case_id}' not found.")
+
+        return CaseOutcomeResponse(
+            case=updated,
+            metrics=case_tracker.get_metrics(),
+        )
 
     frontend_dir: Path = active_settings.frontend_dir
     if frontend_dir.exists():

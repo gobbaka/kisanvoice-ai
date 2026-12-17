@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#1b5e20" />
-  <title>KisanVoice AI — Voice Agricultural Assistant</title>
+  <meta name="theme-color" content="#1B4332" />
+  <title>KisanVoice AI — Closed-Loop Crop Advisory System</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -73,6 +73,20 @@
         </button>
       </div>
     </header>
+
+    <!-- Primary Product Navigation Tabs -->
+    <nav class="primary-tabs" role="tablist" aria-label="Advisory workflow tabs">
+      <button id="tabDiagnoseBtn" class="tab-btn active" type="button" role="tab" data-tab="diagnose" aria-selected="true">
+        <span id="tabDiagnoseLabel">Diagnose &amp; Advice</span>
+      </button>
+      <button id="tabTrackerBtn" class="tab-btn" type="button" role="tab" data-tab="tracker" aria-selected="false">
+        <span id="tabTrackerLabel">Treatment Tracker</span>
+        <span id="trackerPendingBadge" class="tab-badge hidden">0</span>
+      </button>
+      <button id="tabMetricsBtn" class="tab-btn" type="button" role="tab" data-tab="metrics" aria-selected="false">
+        <span id="tabMetricsLabel">Impact Metrics</span>
+      </button>
+    </nav>
 
     <!-- Live Voice State Banner -->
     <section id="statusBanner" class="status-banner state-idle" aria-live="polite">
@@ -143,8 +157,56 @@
       </p>
     </main>
 
+    <!-- Tab 2: Treatment Tracker (Follow-ups) -->
+    <section id="trackerView" class="panel-view hidden" aria-label="Treatment Tracker">
+      <div class="panel-header-row">
+        <div>
+          <h2 id="trackerHeading" class="panel-title">Treatment Tracker (Follow-ups)</h2>
+          <p id="trackerSubtitle" class="panel-subtitle">5-day outcome check-ins &amp; automatic officer escalation</p>
+        </div>
+        <button id="refreshTrackerBtn" class="panel-refresh-btn" type="button">Refresh</button>
+      </div>
+      <div id="trackerEmptyState" class="panel-empty hidden">
+        <p id="trackerEmptyText">No tracked crop cases yet. Diagnose a crop question first to create a Case ID.</p>
+      </div>
+      <div id="trackerCaseList" class="tracker-case-list"></div>
+    </section>
+
+    <!-- Tab 3: Impact Metrics -->
+    <section id="metricsView" class="panel-view hidden" aria-label="Impact Metrics">
+      <div class="panel-header-row">
+        <div>
+          <h2 id="metricsHeading" class="panel-title">Impact Metrics</h2>
+          <p id="metricsSubtitle" class="panel-subtitle">Verified treatment outcomes &amp; recovery effectiveness</p>
+        </div>
+        <button id="refreshMetricsBtn" class="panel-refresh-btn" type="button">Refresh</button>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <span class="metric-label" id="metricTotalLabel">Total Cases Diagnosed</span>
+          <strong class="metric-value" id="metricTotalCases">0</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label" id="metricVerifiedLabel">Treatments Verified</span>
+          <strong class="metric-value" id="metricVerifiedCases">0</strong>
+        </div>
+        <div class="metric-card metric-highlight-green">
+          <span class="metric-label" id="metricRecoveryLabel">Recovery Success Rate</span>
+          <strong class="metric-value" id="metricRecoveryRate">0%</strong>
+        </div>
+        <div class="metric-card metric-highlight-amber">
+          <span class="metric-label" id="metricEscalatedLabel">Escalated Cases</span>
+          <strong class="metric-value" id="metricEscalatedCases">0</strong>
+        </div>
+      </div>
+
+      <div id="metricsHealthBar" class="metrics-health-bar"></div>
+      <div id="metricsBreakdownCard" class="metrics-breakdown-card"></div>
+    </section>
+
     <!-- Bottom Voice-First Dock -->
-    <footer class="voice-dock">
+    <footer id="voiceDock" class="voice-dock">
       <!-- Selected Crop Photo Preview -->
       <div id="photoPreviewBar" class="photo-preview-bar hidden">
         <img id="photoPreviewImg" class="photo-preview-thumb" alt="Selected crop photo preview" />

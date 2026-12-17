@@ -49,6 +49,7 @@ class Settings(BaseSettings):
 
     max_sessions: int = 200
     max_history_messages: int = 30
+    sqlite_db_path: str = "kisanvoice.db"
 
     @property
     def is_gemini_enabled(self) -> bool:
@@ -64,6 +65,20 @@ class Settings(BaseSettings):
         candidates = [
             Path(__file__).resolve().parents[2] / "frontend",
             Path("/app/frontend"),
+            Path(__file__).resolve().parents[2] / "static",
+            Path("/app/static"),
+        ]
+        for candidate in candidates:
+            if candidate.exists():
+                return candidate
+        return candidates[0]
+
+    @property
+    def crop_guides_path(self) -> Path:
+        """Resolve verified_crop_guides.json relative to repo root or /app/data."""
+        candidates = [
+            Path(__file__).resolve().parents[2] / "data" / "verified_crop_guides.json",
+            Path("/app/data/verified_crop_guides.json"),
         ]
         for candidate in candidates:
             if candidate.exists():

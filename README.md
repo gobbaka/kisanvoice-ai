@@ -1,174 +1,139 @@
-# KisanVoice AI
+# KisanVoice AI — Closed-Loop Crop Advisory System
 
-**KisanVoice AI** is a voice-first, mobile-friendly agricultural assistant built for Indian farmers supporting **Telugu (`తెలుగు`)**, **Tenglish (`తెలుగు + English`)**, and **Indian English (`en-IN`)**.
+> **An AI system that helps farmers identify crop problems, obtain verified local agricultural advice, and track whether the recommended treatment actually worked.**
 
-## Problem Statement
-
-Many smallholder farmers face language, literacy, and UX barriers when seeking timely crop, pest, soil, and irrigation guidance. Existing tools often rely on dense English text forms or rigid menus. **KisanVoice AI** lets farmers speak naturally in Telugu, Tenglish, or English, attach a crop photo, hear clear spoken responses, and verify guidance safely with local agricultural officers.
+Built for Indian smallholder farmers with multilingual voice/text/photo interaction in **Telugu (`తెలుగు`)**, **Tenglish (`తెలుగు + English`)**, and **Indian English (`en-IN`)**, grounded against local **ICAR / PJTSAU / RBK / KVK** crop safety guides and backed by SQLite outcome tracking.
 
 ---
 
-## Main Features
+## Core Product Capabilities
 
-- **Voice-First Chat Interface with Auto-Stop (VAD):** Large mobile thumb-sized mic button with ambient noise calibration, automatic stop after ~1.7 seconds of post-speech silence, manual stop, live audio level meter, and recording timer.
-- **Multilingual Support (`te-IN`, `te-en`, `en-IN`):** Localized Telugu and English essential UI controls, Telugu/Tenglish/English speech-to-text (`gemini-3.5-transcribe` with agricultural vocabulary + browser `SpeechRecognition` fallback), and natural spoken replies.
-- **Photo-Based Crop Assistance:** Capture or attach a crop/leaf/pest/soil photo (`JPG`/`PNG`/`WebP`, compressed client-side up to 5 MB) alongside text or voice queries. Communicates uncertainty clearly when images are blurry or ambiguous; in offline Demo Mode, explicitly reports that photo inspection requires Live Gemini AI instead of fabricating a diagnosis.
-- **Consistent Voice & TTS Fallback:** Standardized female advisor persona across Gemini TTS (`te-in-advisor-1` / `en-in-advisor-2` / `Aoede`), remote `gTTS`, and browser `speechSynthesis`, with an explicit **Retry Audio** control if playback is blocked or fails.
-- **Verified Educational References:** Surfaces up to 2 relevant **PJTSAU** and **ICAR / ICAR-CRIDA** video/guide links when matched to the farmer's crop or pest issue, and omits the section otherwise.
-- **Persistent Chat History:** Multi-conversation history stored in browser `localStorage` (`kisanvoice_conversations_v1`), reopenable from the **History** drawer and synced back to the backend session store via `/api/sessions/{session_id}/restore`.
-- **Agricultural Safety Advisory:** Persistent non-intrusive advisory note in both English and Telugu reminding farmers to verify pesticide use and dosage with their local **RBK, KVK, or agricultural officer**.
+1. **Diagnose & Advice (`POST /api/diagnose`)**
+   - Voice-first microphone capture with automatic post-speech silence stop (VAD), typed queries, and crop/leaf photo inspection (`JPG`/`PNG`/`WebP`, up to `5 MB`).
+   - Uses **SemanticCache & Smart Model Router** (optional low-latency gateway) + **Google Gemini** (`gemini-2.5-flash` -> `gemini-2.0-flash`) when `GEMINI_API_KEY` is configured, and falls back gracefully to a rich offline **Demo Mode** without crashing.
+   - Grounds every diagnosis against `data/verified_crop_guides.json` (`Paddy`, `Chilli`, `Cotton`, `Tomato`, `Brinjal`, `Rose`, and General Crop Care) to return **3 clear verified steps**, **Safe Dosage**, **Safety Precautions**, **RBK/KVK verification tags**, and a crisp **2–3 sentence TTS summary**.
+   - Auto-generates a persistent tracked Case ID (e.g. `KV-2026-001`) with status `Awaiting Follow-up` and a **5-day check-in reminder date**.
+
+2. **Treatment Tracker & Auto-Escalation (`GET /api/cases`, `POST /api/cases/{case_id}/outcome`)**
+   - Lists all tracked cases in SQLite (`kisanvoice.db`) with status badges (`Awaiting Follow-up`, `Worked`, `Needs Escalation`).
+   - One-tap farmer check-ins (**Worked ✅**, **Partial ⚠️**, **Not Worked ❌**) plus optional field notes.
+   - Any `partial` or `not_worked` outcome automatically generates a safe **second-line recommendation** and flags the case for **local RBK / KVK Agriculture Officer consultation**.
+
+3. **Impact Metrics & Voice Accessibility**
+   - Tracks **Total Cases Diagnosed**, **Treatments Verified**, **Recovery Success Rate %**, and **Escalated Cases** live from SQLite.
+   - Native Telugu & Indian English audio playback (`gTTS` primary returning `audio/mpeg`, optional secondary `GEMINI_TTS_MODEL`, browser `speechSynthesis` fallback) with persistent `HTMLAudioElement` gesture unlock.
 
 ---
 
-## Architecture & Folder Structure
+## Layered Architecture
 
-- **Backend (`backend/app/`):** Python **FastAPI** serving REST APIs and static frontend files.
-  - **Gemini AI Mode** (`GEMINI_API_KEY` configured, `DEMO_MODE=false`): Uses `google-genai` Interactions API (`v1beta`, 10s timeout, single-attempt fail-fast) with `gemini-3.5-flash-lite` (chat + image analysis), `gemini-3.5-transcribe` (STT), and `gemini-3.8-flash-lite-tts` (TTS).
-  - **Demo Mode** (`GEMINI_API_KEY` empty or `DEMO_MODE=true`): Multi-turn rule-based agricultural engine + browser `SpeechRecognition` (no silent sample substitution on failed speech; returns HTTP `422` for retry) + browser `speechSynthesis` fallback (`gTTS` is enabled by default and requires internet).
-- **Frontend (`frontend/`):** Vanilla HTML/CSS/JS mobile-first web app (`MediaRecorder`, Web Audio `AnalyserNode` VAD, `SpeechRecognition`, `speechSynthesis`, canvas image compression, `localStorage` persistence).
+```mermaid
+flowchart LR
+    Farmer["Farmer UI (Agri-Trust 3-Tab Web App)\nVoice / Text / Crop Photo"] --> API["FastAPI API Layer\n/api/diagnose, /api/cases, /api/tts, /api/health"]
+    API --> Diag["services/diagnosis_service.py\nRouter + Gemini + Offline Demo Fallback"]
+    Diag --> Verifier["services/advisory_verifier.py\nGrounds against data/verified_crop_guides.json"]
+    Verifier --> Tracker["services/case_tracker.py\nSQLite (kisanvoice.db) Case ID & 5-Day Follow-up"]
+    API --> Speech["backend/app/services/speech.py\ngTTS (lang='te'/'en') -> Gemini TTS -> Browser"]
+    Tracker --> Outcomes["POST /api/cases/{id}/outcome\nWorked / Partial / Not Worked -> Second-Line Officer Escalation"]
+```
+
+### Project Structure
 
 ```text
 kisanvoice-ai/
+├── main.py                              # Root ASGI entrypoint (`uvicorn main:app --reload`)
+├── services/                            # Clean package re-exports (`services.*`)
+│   ├── diagnosis_service.py
+│   ├── advisory_verifier.py
+│   └── case_tracker.py
+├── data/
+│   └── verified_crop_guides.json        # Structured ICAR / KVK / RBK verified crop protocols
 ├── backend/
 │   ├── app/
-│   │   ├── main.py                  # FastAPI routes, upload validation & static serving
-│   │   ├── config.py                # Environment settings & Gemini client factory
-│   │   ├── models.py                # Pydantic request/response schemas
+│   │   ├── main.py                      # FastAPI routes & static mounting
+│   │   ├── config.py                    # Settings & Gemini client factory
+│   │   ├── models.py                    # Pydantic request/response contracts
 │   │   └── services/
-│   │       ├── ai_assistant.py      # Gemini 3.5 Flash-Lite (chat/vision) + Demo engine
-│   │       ├── speech.py            # Gemini STT/TTS + gTTS & browser TTS fallback
-│   │       ├── references.py        # Verified ICAR & PJTSAU educational links
-│   │       └── session_store.py     # In-memory session store + restore support
+│   │       ├── ai_assistant.py          # Semantic Router + Gemini cascade + Demo engine
+│   │       ├── diagnosis_service.py     # Diagnosis orchestrator & crisp TTS summary builder
+│   │       ├── advisory_verifier.py     # Local crop guide verifier & escalation engine
+│   │       ├── case_tracker.py          # SQLite persistence & Impact Metrics
+│   │       ├── speech.py                # STT + gTTS-first native Telugu/English TTS
+│   │       ├── references.py            # Trusted ICAR / PJTSAU resource matcher
+│   │       └── session_store.py         # Conversation session store
 │   └── requirements.txt
-├── frontend/
-│   ├── index.html                   # Mobile-first voice & photo UI
-│   ├── styles.css                   # High-contrast agricultural theme
-│   └── app.js                       # VAD mic recording, TTS fallback, history & i18n
+├── frontend/                            # Agri-Trust 3-Tab Responsive UI (served at `/static`)
+│   ├── index.html
+│   ├── styles.css
+│   └── app.js
 ├── tests/
-│   └── test_api.py                  # API, safety, fallback, photo & restore tests
+│   ├── test_api.py                      # Legacy chat, voice, photo, router & TTS tests
+│   └── test_closed_loop.py              # Closed-loop /api/diagnose, /api/cases & escalation tests
 ├── Dockerfile
 ├── docker-compose.yml
-├── .env.example
-└── README.md
+└── .env.example
 ```
-
----
-
-## Supported Languages
-
-| Code | Label | Native Label | Behavior |
-|---|---|---|---|
-| `te-IN` | Telugu | తెలుగు | Localized Telugu UI, Telugu STT, Telugu spoken & text advice |
-| `te-en` | Tenglish | తెలుగు + English | Telugu-English mixed speech & responses |
-| `en-IN` | English | English (India) | Indian English UI, STT, and spoken/text advice |
 
 ---
 
 ## API Endpoints
 
-| Method & Path | Purpose |
+| Endpoint | Purpose |
 |---|---|
-| `GET /api/health` | Health status, active mode (`gemini` or `demo`), supported languages |
-| `POST /api/voice-turn` | Multipart audio (`<=10 MB`) + optional `image` (`<=5 MB`) + `browser_transcript` -> STT -> AI -> optional TTS (`422` if speech cannot be transcribed) |
-| `POST /api/photo-turn` | Multipart `image` (`JPG`/`PNG`/`WebP`, `<=5 MB`) + optional `text` -> AI -> optional TTS |
-| `POST /api/chat` | JSON text turn -> AI -> optional TTS |
-| `POST /api/tts` | On-demand speech synthesis (`gemini` -> `gTTS` -> `browser` metadata) |
-| `GET /api/sessions/{session_id}` | Fetch in-memory conversation history |
-| `POST /api/sessions/{session_id}/restore` | Restore persisted client conversation history into backend session memory |
-| `DELETE /api/sessions/{session_id}` | Clear a backend conversation session |
+| `GET /api/health` | Returns `status`, `mode` (`gemini` / `demo`), `gemini_mode` (`Live` / `Demo`), SQLite `db_status`, `total_tracked_cases`, and `supported_languages` |
+| `POST /api/diagnose` | Accepts JSON or multipart (`query`/`text`, optional crop `image`, optional `audio` + `language`), returns structured diagnosis, 3 verified treatment steps, dosage/safety notes, 2–3 sentence `tts_summary`, and saved `CaseRecord` (`KV-YYYY-NNN`) |
+| `GET /api/cases` | Lists all tracked farmer cases plus `metrics` (`total_cases_diagnosed`, `treatments_verified`, `recovery_success_rate`, `escalated_cases`) |
+| `POST /api/cases/{case_id}/outcome` | Records `worked` / `partial` / `not_worked` + `farmer_notes`, auto-generating second-line Agriculture Officer escalation advice when needed |
+| `POST /api/tts` | Synthesizes crisp spoken Telugu/English audio (`gTTS` primary -> optional Gemini TTS -> browser fallback metadata) |
+| `POST /api/chat`, `/api/voice-turn`, `/api/photo-turn`, `/api/sessions/*` | Conversational chat, photo, STT, and session restore endpoints |
 
 ---
 
-## Photo Diagnosis Workflow & Limitations
+## Local Setup & Running
 
-1. Farmer taps the camera button next to the text box to capture or select a photo (`JPG`/`PNG`/`WebP`), previews it, and submits via text or voice.
-2. Frontend resizes/compresses large photos (max `1280px` JPEG) before upload; backend enforces a `5 MB` limit.
-3. With `GEMINI_API_KEY` configured, `gemini-3.5-flash-lite` inspects visible symptoms, notes uncertainty if the photo is blurry or ambiguous, and avoids claiming a definite diagnosis from unclear images.
-4. **Demo Mode Limitation:** Without `GEMINI_API_KEY`, the backend does **not** fake image analysis—it explicitly informs the farmer that photo inspection requires Live Gemini AI.
-
----
-
-## Voice Pipeline & TTS Fallback
-
-- **STT:** Uses `gemini-3.5-transcribe` when Gemini is enabled, falling back to `gemini-3.5-flash-lite` multimodal audio or browser `SpeechRecognition`. If neither produces a transcript, `/api/voice-turn` returns HTTP `422` so the farmer can retry or type—never substituting fake sample questions.
-- **TTS:** Text responses render immediately; audio plays via `/api/tts` with this fallback chain:
-  1. **Gemini TTS** (`gemini-3.8-flash-lite-tts`: `te-in-advisor-1` for Telugu, `en-in-advisor-2` for English, fallback `Aoede`)
-  2. **`gTTS`** (`lang="te"` / `"en"`, `tld="co.in"`, `slow=False`, `5s` timeout; requires outbound internet and is enabled by default)
-  3. **Browser `speechSynthesis`** (last fallback; deterministic voice selection per language, `rate=1.08`, `pitch=1.0`)
-  - If browser playback fails or autoplay is blocked, an explicit **Retry Audio** button appears without blocking the text reply.
-
----
-
-## Chat History Behaviour
-
-- Every turn is persisted in browser `localStorage` (`kisanvoice_conversations_v1`, up to 25 conversations) with session ID, title, timestamps, language, messages, and references (no API keys or binary images are stored in `localStorage`).
-- Refreshing the browser restores the active conversation; opening **History** lets the farmer reopen or delete past conversations; **New Chat** preserves earlier conversations and starts a fresh session.
-- Reopening a saved conversation after a container restart automatically calls `POST /api/sessions/{session_id}/restore` so multi-turn AI context continues seamlessly.
-
----
-
-## Quick Start with Docker Compose (Works Out-of-the-Box in Demo Mode)
-
-No `.env` file or API key is required to run in **Demo Mode**:
-
-```bash
-docker compose up --build
-```
-
-Open **http://localhost:8000** in Chrome or Edge.
-
-If port `8000` is already in use on your machine, override `APP_PORT`:
-```powershell
-# Windows PowerShell
-$env:APP_PORT="8001"
-docker compose up --build
-```
-
-### Enabling Gemini AI (Optional)
-
-1. Copy `.env.example` to `.env` (never commit `.env` or place real keys in `.env.example`):
-   ```bash
-   cp .env.example .env
-   ```
-2. Set `GEMINI_API_KEY` in `.env` and keep `DEMO_MODE=false`.
-3. Rebuild or recreate the container:
-   ```bash
-   docker compose up --build -d
-   ```
-
-> **Microphone access note:** Browsers require `http://localhost` or `https://` for `getUserMedia` microphone recording.
-
----
-
-## Local Development & Tests (Without Docker)
+### Option 1: Single Command (`uvicorn main:app --reload`)
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r backend/requirements.txt
-uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --reload
+cp .env.example .env   # Optional: set GEMINI_API_KEY (blank = full Offline Demo Mode)
+uvicorn main:app --reload
 ```
 
-Run automated tests:
+Open **http://127.0.0.1:8000** in Chrome or Edge.
+
+### Option 2: Docker Compose (Works Without `.env` in Demo Mode)
+
 ```bash
-pytest -v
+docker compose up --build
+```
+
+Open **http://localhost:8000** (or override port via `APP_PORT=8001 docker compose up --build`).
+
+### Running Automated Tests
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -v
 ```
 
 ---
 
-## 30-Second Farmer Demo Script
+## Deploying to Render
 
-1. **Select Telugu (`తెలుగు`) or `Tenglish`** at the top — notice UI labels and the RBK/KVK safety advisory update immediately.
-2. **Tap the green microphone button** and say: *"నా మిర్చి తోటలో ఆకులు ముడత పడుతున్నాయి"* (or *"My paddy leaves are turning yellow"*). Pause ~2 seconds — the mic stops automatically via VAD.
-3. **Read & listen:** The AI response appears immediately, speaks in a consistent female voice, and shows a relevant **PJTSAU / ICAR** reference link below the reply.
-4. **Attach a leaf photo** using the camera button, add a short note, and send to demonstrate multimodal crop guidance (or transparent Demo Mode limitation).
-5. **Open History / refresh page:** Reload the browser and open **History** to show the saved conversation persists and reopens cleanly.
-
----
-
-## Honest Limitations
-
-- **REST Request/Response (Not WebSocket Gemini Live):** Uses `MediaRecorder` -> REST `/api/voice-turn` -> `/api/tts` rather than bidirectional WebSocket `interactions.connect()` (`gemini-3.8-live`) streaming.
-- **Gemini TTS Free Tier Quota:** `gemini-3.8-flash-lite-tts` is capped at 10 requests/day on the Gemini Free Tier; subsequent turns automatically fall back to `gTTS` (requires internet) or browser `speechSynthesis` (depends on voices installed in the user's browser/OS).
-- **Session Storage:** Backend sessions are in-memory (`SessionStore`) and rely on browser `localStorage` + `/restore` for persistence across restarts (no external database).
-- **Photo Thumbnails Across Refresh:** To avoid exceeding `localStorage` quotas, reopened photo turns after a page refresh display a `Photo attached` badge rather than the raw image thumbnail.
+1. Push this repository to GitHub (keep `.env` and `*.db` excluded via `.gitignore`).
+2. In the **Render Dashboard**, create a **New Web Service** connected to your repository:
+   - **Runtime:** `Python 3` (or `Docker` using the included `Dockerfile`)
+   - **Build Command (Python native):** `pip install -r backend/requirements.txt`
+   - **Start Command (Python native):** `uvicorn main:app --host 0.0.0.0 --port $PORT`
+3. Configure **Environment Variables** in Render:
+   - `GEMINI_API_KEY`: your Google AI Studio key (or set `DEMO_MODE=true` for demo deployment)
+   - `DEMO_MODE`: `false`
+   - `GEMINI_CHAT_MODEL`: `gemini-2.5-flash`
+   - `GEMINI_FALLBACK_CHAT_MODEL`: `gemini-2.0-flash`
+   - `GEMINI_TIMEOUT_SECONDS`: `6.0`
+   - `ROUTER_URL`: `https://semantic-cache-router.onrender.com/ask` (optional)
+   - `ROUTER_TIMEOUT_SECONDS`: `1.0`
+   - `ENABLE_GTTS_DEMO_FALLBACK`: `true`
+   - `SQLITE_DB_PATH`: `/var/data/kisanvoice.db` (if attaching a Render Persistent Disk mounted at `/var/data` so tracked cases persist across redeploys)
+4. Click **Deploy Web Service** — Render's health check can point to `/api/health`.

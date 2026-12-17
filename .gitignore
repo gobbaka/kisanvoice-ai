@@ -11,4 +11,7 @@ __pycache__/
 *.pem
 *.key
 *secret*
+*.db
+*.db-journal
+*.db-wal
 .DS_Store

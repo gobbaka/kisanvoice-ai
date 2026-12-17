@@ -6,6 +6,8 @@ from pydantic import BaseModel, Field
 LanguageCode = Literal["te-IN", "te-en", "en-IN"]
 AssistantMode = Literal["gemini", "demo"]
 TTSMode = Literal["gemini", "gtts", "browser"]
+CaseStatus = Literal["Awaiting Follow-up", "Worked", "Needs Escalation"]
+CaseOutcome = Literal["worked", "partial", "not_worked"]
 
 
 class EducationalReference(BaseModel):
@@ -122,4 +124,91 @@ class HealthResponse(BaseModel):
     status: Literal["ok"]
     mode: AssistantMode
     gemini_configured: bool
+    gemini_mode: Literal["Live", "Demo"] = "Demo"
+    db_status: str = "connected"
+    total_tracked_cases: int = 0
     supported_languages: list[LanguageOption]
+
+
+class CaseRecord(BaseModel):
+    """Persisted closed-loop crop diagnosis and treatment follow-up record."""
+
+    case_id: str
+    created_at: str
+    updated_at: str
+    followup_due_date: str
+    language: LanguageCode
+    crop: str
+    symptom_query: str
+    diagnosis_summary: str
+    detected_topic: str
+    tts_summary: str
+    treatment_steps: list[str] = Field(default_factory=list)
+    safe_dosage: str
+    safety_precautions: str
+    verification_tag: str
+    verified_source: str
+    assistant_mode: AssistantMode
+    has_image: bool = False
+    status: CaseStatus = "Awaiting Follow-up"
+    outcome: Optional[CaseOutcome] = None
+    farmer_notes: str = ""
+    second_line_advice: Optional[str] = None
+    officer_consultation_flagged: bool = False
+
+
+class ImpactMetrics(BaseModel):
+    """Aggregated treatment verification & recovery metrics."""
+
+    total_cases_diagnosed: int = 0
+    treatments_verified: int = 0
+    outcomes_recorded: int = 0
+    worked_cases: int = 0
+    escalated_cases: int = 0
+    awaiting_followup_cases: int = 0
+    recovery_success_rate: float = 0.0
+
+
+class DiagnoseResponse(BaseModel):
+    """Structured closed-loop diagnosis response returned by POST /api/diagnose."""
+
+    case_id: str
+    status: CaseStatus
+    followup_due_date: str
+    crop: str
+    detected_topic: str
+    diagnosis_summary: str
+    treatment_steps: list[str] = Field(default_factory=list)
+    safe_dosage: str
+    safety_precautions: str
+    verification_tag: str
+    verified_source: str
+    tts_summary: str
+    tts_language: Literal["te-IN", "en-IN"]
+    language: LanguageCode
+    assistant_mode: AssistantMode
+    fallback_reason: Optional[str] = None
+    router_telemetry: Optional[RouterTelemetry] = None
+    references: list[EducationalReference] = Field(default_factory=list)
+    case: CaseRecord
+
+
+class CasesListResponse(BaseModel):
+    """List of tracked cases and live impact metrics returned by GET /api/cases."""
+
+    cases: list[CaseRecord] = Field(default_factory=list)
+    metrics: ImpactMetrics
+
+
+class CaseOutcomeRequest(BaseModel):
+    """Farmer outcome check-in payload for POST /api/cases/{case_id}/outcome."""
+
+    outcome: CaseOutcome
+    farmer_notes: str = Field(default="", max_length=1000)
+
+
+class CaseOutcomeResponse(BaseModel):
+    """Updated case record and metrics after recording farmer outcome."""
+
+    case: CaseRecord
+    metrics: ImpactMetrics

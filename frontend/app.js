@@ -105,6 +105,29 @@
       errNoTeluguVoice:
         "ఈ బ్రౌజర్‌లో తెలుగు వాయిస్ ఇన్‌స్టాల్ కాలేదు. సమాధానం టెక్స్ట్‌గా ఉంది. తెలుగు వాయిస్ ఇన్‌స్టాల్ చేయండి లేదా 'మళ్లీ వినండి' నొక్కి డిఫాల్ట్ వాయిస్‌తో ప్రయత్నించండి.",
       freshChatNotice: "కొత్త సంభాషణ ప్రారంభమైంది. మాట్లాడటానికి మైక్ నొక్కండి లేదా టైప్ చేయండి.",
+      tabDiagnose: "రోగ నిర్ధారణ & సలహా",
+      tabTracker: "చికిత్స ట్రాకర్",
+      tabMetrics: "ప్రభావ గణాంకాలు",
+      trackerHeading: "చికిత్స ట్రాకర్ (ఫాలో-అప్)",
+      trackerSubtitle: "5-రోజుల ఫలితం & వ్యవసాయ అధికారి సలహా",
+      trackerEmpty: "ఇంకా కేసులు లేవు. ముందుగా పంట సమస్యను అడగండి.",
+      metricsHeading: "ప్రభావ గణాంకాలు",
+      metricsSubtitle: "ధృవీకరించబడిన చికిత్స ఫలితాలు & రికవరీ రేటు",
+      metricTotal: "మొత్తం కేసులు",
+      metricVerified: "ధృవీకరించబడిన చికిత్సలు",
+      metricRecovery: "రికవరీ సక్సెస్ రేటు",
+      metricEscalated: "అధికారి పరిశీలన కేసులు",
+      workedBtn: "పనిచేసింది ✅",
+      partialBtn: "కొంత తగ్గింది ⚠️",
+      notWorkedBtn: "పనిచేయలేదు ❌",
+      notesPlaceholder: "5 రోజుల తర్వాత పంట స్థితి రాయండి (ఐచ్ఛికం)...",
+      refreshBtn: "రిఫ్రెష్",
+      caseLabel: "కేసు ఐడి",
+      followupDueLabel: "తదుపరి తనిఖీ",
+      verifiedStepsLabel: "ధృవీకరించబడిన 3 దశల చికిత్స:",
+      safeDosageLabel: "సురక్షిత మోతాదు",
+      safetyPrecautionsLabel: "భద్రతా జాగ్రత్తలు",
+      escalationTitle: "రెండవ దశ సలహా & వ్యవసాయ అధికారి సూచన:",
     },
     "te-en": {
       historyBtn: "History",
@@ -188,6 +211,29 @@
       errNoTeluguVoice:
         "No Telugu system voice is installed. The written reply is still available; install a Telugu voice or tap Retry Audio to try the browser's default voice.",
       freshChatNotice: "Started a fresh conversation. Tap the mic, type, or attach a photo.",
+      tabDiagnose: "Diagnose & Advice",
+      tabTracker: "Treatment Tracker",
+      tabMetrics: "Impact Metrics",
+      trackerHeading: "Treatment Tracker (Follow-ups)",
+      trackerSubtitle: "5-day outcome check-ins & automatic officer escalation",
+      trackerEmpty: "No tracked crop cases yet. Diagnose a crop question first to create a Case ID.",
+      metricsHeading: "Impact Metrics",
+      metricsSubtitle: "Verified treatment outcomes & recovery effectiveness",
+      metricTotal: "Total Cases Diagnosed",
+      metricVerified: "Treatments Verified",
+      metricRecovery: "Recovery Success Rate",
+      metricEscalated: "Escalated Cases",
+      workedBtn: "Worked ✅",
+      partialBtn: "Partial ⚠️",
+      notWorkedBtn: "Not Worked ❌",
+      notesPlaceholder: "Optional notes on crop recovery after 5 days...",
+      refreshBtn: "Refresh",
+      caseLabel: "Case ID",
+      followupDueLabel: "5-Day Check-in",
+      verifiedStepsLabel: "Verified 3-Step Treatment Plan:",
+      safeDosageLabel: "Safe Dosage",
+      safetyPrecautionsLabel: "Safety Precautions",
+      escalationTitle: "Second-Line Guidance & Local Officer Escalation:",
     },
     "en-IN": {
       historyBtn: "History",
@@ -271,10 +317,62 @@
       errNoTeluguVoice:
         "No Telugu system voice is installed. The written reply is still available; install a Telugu voice or tap Retry Audio to try the browser's default voice.",
       freshChatNotice: "Started a fresh conversation. Tap the mic, type, or attach a photo.",
+      tabDiagnose: "Diagnose & Advice",
+      tabTracker: "Treatment Tracker",
+      tabMetrics: "Impact Metrics",
+      trackerHeading: "Treatment Tracker (Follow-ups)",
+      trackerSubtitle: "5-day outcome check-ins & automatic officer escalation",
+      trackerEmpty: "No tracked crop cases yet. Diagnose a crop question first to create a Case ID.",
+      metricsHeading: "Impact Metrics",
+      metricsSubtitle: "Verified treatment outcomes & recovery effectiveness",
+      metricTotal: "Total Cases Diagnosed",
+      metricVerified: "Treatments Verified",
+      metricRecovery: "Recovery Success Rate",
+      metricEscalated: "Escalated Cases",
+      workedBtn: "Worked ✅",
+      partialBtn: "Partial ⚠️",
+      notWorkedBtn: "Not Worked ❌",
+      notesPlaceholder: "Optional notes on crop recovery after 5 days...",
+      refreshBtn: "Refresh",
+      caseLabel: "Case ID",
+      followupDueLabel: "5-Day Check-in",
+      verifiedStepsLabel: "Verified 3-Step Treatment Plan:",
+      safeDosageLabel: "Safe Dosage",
+      safetyPrecautionsLabel: "Safety Precautions",
+      escalationTitle: "Second-Line Guidance & Local Officer Escalation:",
     },
   };
 
   const els = {
+    tabDiagnoseBtn: document.getElementById("tabDiagnoseBtn"),
+    tabTrackerBtn: document.getElementById("tabTrackerBtn"),
+    tabMetricsBtn: document.getElementById("tabMetricsBtn"),
+    tabDiagnoseLabel: document.getElementById("tabDiagnoseLabel"),
+    tabTrackerLabel: document.getElementById("tabTrackerLabel"),
+    tabMetricsLabel: document.getElementById("tabMetricsLabel"),
+    trackerPendingBadge: document.getElementById("trackerPendingBadge"),
+    trackerView: document.getElementById("trackerView"),
+    metricsView: document.getElementById("metricsView"),
+    voiceDock: document.getElementById("voiceDock"),
+    refreshTrackerBtn: document.getElementById("refreshTrackerBtn"),
+    refreshMetricsBtn: document.getElementById("refreshMetricsBtn"),
+    trackerHeading: document.getElementById("trackerHeading"),
+    trackerSubtitle: document.getElementById("trackerSubtitle"),
+    trackerEmptyState: document.getElementById("trackerEmptyState"),
+    trackerEmptyText: document.getElementById("trackerEmptyText"),
+    trackerCaseList: document.getElementById("trackerCaseList"),
+    metricsHeading: document.getElementById("metricsHeading"),
+    metricsSubtitle: document.getElementById("metricsSubtitle"),
+    metricTotalLabel: document.getElementById("metricTotalLabel"),
+    metricVerifiedLabel: document.getElementById("metricVerifiedLabel"),
+    metricRecoveryLabel: document.getElementById("metricRecoveryLabel"),
+    metricEscalatedLabel: document.getElementById("metricEscalatedLabel"),
+    metricTotalCases: document.getElementById("metricTotalCases"),
+    metricVerifiedCases: document.getElementById("metricVerifiedCases"),
+    metricRecoveryRate: document.getElementById("metricRecoveryRate"),
+    metricEscalatedCases: document.getElementById("metricEscalatedCases"),
+    metricsHealthBar: document.getElementById("metricsHealthBar"),
+    metricsBreakdownCard: document.getElementById("metricsBreakdownCard"),
     modeBadge: document.getElementById("modeBadge"),
     muteToggleBtn: document.getElementById("muteToggleBtn"),
     speakerOnIcon: document.getElementById("speakerOnIcon"),
@@ -394,6 +492,10 @@
     ttsAbortController: null,
     speechRequestId: 0,
     historyMessages: [],
+    activeTab: "diagnose",
+    cases: [],
+    metrics: null,
+    healthInfo: null,
     pendingPhoto: null,
     photoUrlByMsgId: new Map(),
     thinkingEl: null,
@@ -542,6 +644,7 @@
       has_image: Boolean(msg.has_image),
       assistant_mode: msg.assistant_mode || null,
       router_telemetry: msg.router_telemetry || null,
+      diagnosis_card: msg.diagnosis_card || null,
       references: Array.isArray(msg.references) ? msg.references : [],
     };
   }
@@ -948,8 +1051,24 @@
     els.removePhotoBtn.setAttribute("aria-label", t("removePhotoLabel"));
     els.photoPreviewTitle.textContent = t("photoAttachedTitle");
     els.photoPreviewHint.textContent = t("photoAttachedHint");
+    if (els.tabDiagnoseLabel) els.tabDiagnoseLabel.textContent = t("tabDiagnose");
+    if (els.tabTrackerLabel) els.tabTrackerLabel.textContent = t("tabTracker");
+    if (els.tabMetricsLabel) els.tabMetricsLabel.textContent = t("tabMetrics");
+    if (els.trackerHeading) els.trackerHeading.textContent = t("trackerHeading");
+    if (els.trackerSubtitle) els.trackerSubtitle.textContent = t("trackerSubtitle");
+    if (els.trackerEmptyText) els.trackerEmptyText.textContent = t("trackerEmpty");
+    if (els.metricsHeading) els.metricsHeading.textContent = t("metricsHeading");
+    if (els.metricsSubtitle) els.metricsSubtitle.textContent = t("metricsSubtitle");
+    if (els.metricTotalLabel) els.metricTotalLabel.textContent = t("metricTotal");
+    if (els.metricVerifiedLabel) els.metricVerifiedLabel.textContent = t("metricVerified");
+    if (els.metricRecoveryLabel) els.metricRecoveryLabel.textContent = t("metricRecovery");
+    if (els.metricEscalatedLabel) els.metricEscalatedLabel.textContent = t("metricEscalated");
+    if (els.refreshTrackerBtn) els.refreshTrackerBtn.textContent = t("refreshBtn");
+    if (els.refreshMetricsBtn) els.refreshMetricsBtn.textContent = t("refreshBtn");
     updateModeBadge(state.backendMode);
     renderSavedConversationsList();
+    renderTracker();
+    renderMetrics();
 
     if (state.uiState === "idle") {
       setUIState("idle");
@@ -1602,6 +1721,68 @@
       card.appendChild(textEl);
 
       if (msg.role === "assistant") {
+        if (msg.diagnosis_card) {
+          const cardInfo = msg.diagnosis_card;
+          const vCard = document.createElement("div");
+          vCard.className = "verified-card";
+
+          const vHeader = document.createElement("div");
+          vHeader.className = "verified-card-header";
+          const idPill = document.createElement("span");
+          idPill.className = "case-id-pill";
+          idPill.textContent = `${t("caseLabel")}: ${cardInfo.case_id} · ${cardInfo.crop}`;
+          const duePill = document.createElement("span");
+          duePill.className = "followup-pill";
+          duePill.textContent = `${t("followupDueLabel")}: ${cardInfo.followup_due_date}`;
+          vHeader.appendChild(idPill);
+          vHeader.appendChild(duePill);
+          vCard.appendChild(vHeader);
+
+          const vTag = document.createElement("div");
+          vTag.className = "verified-tag-row";
+          vTag.textContent = `✓ ${cardInfo.verification_tag}`;
+          vCard.appendChild(vTag);
+
+          if (Array.isArray(cardInfo.treatment_steps) && cardInfo.treatment_steps.length > 0) {
+            const stepsTitle = document.createElement("div");
+            stepsTitle.className = "verified-meta-box";
+            const strong = document.createElement("strong");
+            strong.textContent = t("verifiedStepsLabel");
+            stepsTitle.appendChild(strong);
+            const ol = document.createElement("ol");
+            ol.className = "verified-steps-list";
+            cardInfo.treatment_steps.forEach((step) => {
+              const li = document.createElement("li");
+              li.textContent = step;
+              ol.appendChild(li);
+            });
+            stepsTitle.appendChild(ol);
+            vCard.appendChild(stepsTitle);
+          }
+
+          if (cardInfo.safe_dosage) {
+            const doseBox = document.createElement("div");
+            doseBox.className = "verified-meta-box";
+            const s = document.createElement("strong");
+            s.textContent = `${t("safeDosageLabel")}: `;
+            doseBox.appendChild(s);
+            doseBox.appendChild(document.createTextNode(cardInfo.safe_dosage));
+            vCard.appendChild(doseBox);
+          }
+
+          if (cardInfo.safety_precautions) {
+            const safeBox = document.createElement("div");
+            safeBox.className = "verified-meta-box";
+            const s = document.createElement("strong");
+            s.textContent = `${t("safetyPrecautionsLabel")}: `;
+            safeBox.appendChild(s);
+            safeBox.appendChild(document.createTextNode(cardInfo.safety_precautions));
+            vCard.appendChild(safeBox);
+          }
+
+          card.appendChild(vCard);
+        }
+
         if (msg.router_telemetry) {
           const telemetryEl = document.createElement("div");
           telemetryEl.className = `router-telemetry-badge ${
@@ -1629,9 +1810,13 @@
         playBtn.type = "button";
         playBtn.className = "play-audio-btn";
         playBtn.dataset.msgId = msg.id;
+        const speakPayloadMsg =
+          msg.diagnosis_card && msg.diagnosis_card.tts_summary
+            ? { ...msg, text: msg.diagnosis_card.tts_summary }
+            : msg;
         playBtn.addEventListener("click", () => {
           primeAudioPlayback();
-          replayMessage(msg);
+          replayMessage(speakPayloadMsg);
         });
         actions.appendChild(playBtn);
         card.appendChild(actions);
@@ -1688,6 +1873,272 @@
 
     updatePlayingButtonStates();
     scrollChatToBottom();
+  }
+
+  function switchTab(tabName) {
+    state.activeTab = tabName;
+    const isDiagnose = tabName === "diagnose";
+    const isTracker = tabName === "tracker";
+    const isMetrics = tabName === "metrics";
+
+    if (els.tabDiagnoseBtn) {
+      els.tabDiagnoseBtn.classList.toggle("active", isDiagnose);
+      els.tabDiagnoseBtn.setAttribute("aria-selected", String(isDiagnose));
+    }
+    if (els.tabTrackerBtn) {
+      els.tabTrackerBtn.classList.toggle("active", isTracker);
+      els.tabTrackerBtn.setAttribute("aria-selected", String(isTracker));
+    }
+    if (els.tabMetricsBtn) {
+      els.tabMetricsBtn.classList.toggle("active", isMetrics);
+      els.tabMetricsBtn.setAttribute("aria-selected", String(isMetrics));
+    }
+
+    els.chatContainer.classList.toggle("hidden", !isDiagnose);
+    if (els.voiceDock) els.voiceDock.classList.toggle("hidden", !isDiagnose);
+    if (els.trackerView) els.trackerView.classList.toggle("hidden", !isTracker);
+    if (els.metricsView) els.metricsView.classList.toggle("hidden", !isMetrics);
+
+    if (isTracker || isMetrics) {
+      refreshCasesAndMetrics();
+    }
+  }
+
+  function renderTracker() {
+    if (!els.trackerCaseList) return;
+    const cases = Array.isArray(state.cases) ? state.cases : [];
+    const awaitingCount = cases.filter((c) => c.status === "Awaiting Follow-up").length;
+    if (els.trackerPendingBadge) {
+      els.trackerPendingBadge.textContent = String(awaitingCount);
+      els.trackerPendingBadge.classList.toggle("hidden", awaitingCount === 0);
+    }
+
+    els.trackerCaseList.innerHTML = "";
+    if (els.trackerEmptyState) {
+      els.trackerEmptyState.classList.toggle("hidden", cases.length > 0);
+    }
+    if (cases.length === 0) return;
+
+    cases.forEach((c) => {
+      const card = document.createElement("article");
+      card.className = "case-card";
+
+      const top = document.createElement("div");
+      top.className = "case-card-top";
+      const idSpan = document.createElement("span");
+      idSpan.className = "case-id-pill";
+      idSpan.textContent = `${c.case_id} · ${c.crop}`;
+
+      const statusSpan = document.createElement("span");
+      const statusCls =
+        c.status === "Worked"
+          ? "status-worked"
+          : c.status === "Needs Escalation"
+          ? "status-escalation"
+          : "status-awaiting";
+      statusSpan.className = `case-status-badge ${statusCls}`;
+      statusSpan.textContent = c.status;
+      top.appendChild(idSpan);
+      top.appendChild(statusSpan);
+      card.appendChild(top);
+
+      const qEl = document.createElement("p");
+      qEl.className = "case-query-text";
+      qEl.textContent = c.symptom_query;
+      card.appendChild(qEl);
+
+      const metaLine = document.createElement("p");
+      metaLine.className = "case-meta-line";
+      metaLine.textContent = `${t("followupDueLabel")}: ${c.followup_due_date} · ${c.verified_source}`;
+      card.appendChild(metaLine);
+
+      const notesInput = document.createElement("input");
+      notesInput.type = "text";
+      notesInput.className = "case-notes-input";
+      notesInput.placeholder = t("notesPlaceholder");
+      notesInput.value = c.farmer_notes || "";
+      card.appendChild(notesInput);
+
+      const btnRow = document.createElement("div");
+      btnRow.className = "outcome-btn-row";
+      [
+        { key: "worked", label: t("workedBtn"), cls: "btn-worked" },
+        { key: "partial", label: t("partialBtn"), cls: "btn-partial" },
+        { key: "not_worked", label: t("notWorkedBtn"), cls: "btn-not-worked" },
+      ].forEach((opt) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `outcome-btn ${opt.cls}`;
+        b.textContent = opt.label;
+        b.addEventListener("click", () => {
+          submitCaseOutcome(c.case_id, opt.key, notesInput.value);
+        });
+        btnRow.appendChild(b);
+      });
+      card.appendChild(btnRow);
+
+      if (c.second_line_advice) {
+        const alertBox = document.createElement("div");
+        alertBox.className = "escalation-alert-box";
+        const strong = document.createElement("strong");
+        strong.textContent = `${t("escalationTitle")} `;
+        alertBox.appendChild(strong);
+        alertBox.appendChild(document.createTextNode(c.second_line_advice));
+        card.appendChild(alertBox);
+      }
+
+      els.trackerCaseList.appendChild(card);
+    });
+  }
+
+  function renderMetrics() {
+    const m = state.metrics || {
+      total_cases_diagnosed: 0,
+      treatments_verified: 0,
+      recovery_success_rate: 0,
+      escalated_cases: 0,
+      worked_cases: 0,
+      awaiting_followup_cases: 0,
+      outcomes_recorded: 0,
+    };
+    if (els.metricTotalCases) els.metricTotalCases.textContent = String(m.total_cases_diagnosed);
+    if (els.metricVerifiedCases) els.metricVerifiedCases.textContent = String(m.treatments_verified);
+    if (els.metricRecoveryRate) els.metricRecoveryRate.textContent = `${m.recovery_success_rate}%`;
+    if (els.metricEscalatedCases) els.metricEscalatedCases.textContent = String(m.escalated_cases);
+
+    if (els.metricsHealthBar) {
+      const h = state.healthInfo;
+      const modeLabel = h ? h.gemini_mode : state.backendMode === "gemini" ? "Live" : "Demo";
+      const dbLabel = h ? h.db_status : "connected";
+      els.metricsHealthBar.textContent = `System Health: SQLite (${dbLabel}) · AI Engine: ${modeLabel} · Tracked Cases: ${m.total_cases_diagnosed}`;
+    }
+
+    if (els.metricsBreakdownCard) {
+      els.metricsBreakdownCard.textContent =
+        `Follow-up Summary — Worked: ${m.worked_cases || 0} · Awaiting Check-in: ${m.awaiting_followup_cases || 0} · Escalated to Officer: ${m.escalated_cases || 0} (Outcomes logged: ${m.outcomes_recorded || 0})`;
+    }
+  }
+
+  async function refreshCasesAndMetrics() {
+    try {
+      const [casesRes, healthRes] = await Promise.all([
+        fetch("/api/cases"),
+        fetch("/api/health"),
+      ]);
+      if (casesRes.ok) {
+        const payload = await casesRes.json();
+        state.cases = Array.isArray(payload.cases) ? payload.cases : [];
+        state.metrics = payload.metrics || null;
+      }
+      if (healthRes.ok) {
+        state.healthInfo = await healthRes.json();
+        updateModeBadge(state.healthInfo.mode);
+      }
+      renderTracker();
+      renderMetrics();
+    } catch {
+      // Ignore transient network errors when refreshing tracker/metrics
+    }
+  }
+
+  async function submitCaseOutcome(caseId, outcome, farmerNotes = "") {
+    try {
+      const res = await fetch(`/api/cases/${encodeURIComponent(caseId)}/outcome`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          outcome,
+          farmer_notes: (farmerNotes || "").trim(),
+        }),
+      });
+      if (!res.ok) throw new Error("Failed to save outcome");
+      const data = await res.json();
+      if (data.case) {
+        const idx = state.cases.findIndex((c) => c.case_id === caseId);
+        if (idx >= 0) {
+          state.cases[idx] = data.case;
+        } else {
+          state.cases.unshift(data.case);
+        }
+      }
+      if (data.metrics) state.metrics = data.metrics;
+      renderTracker();
+      renderMetrics();
+    } catch {
+      showNotice(t("errNetwork"), true);
+    }
+  }
+
+  function handleDiagnoseSuccess(data, userText, source = "text", sentPhotoUrl = null) {
+    removeThinkingBubble();
+    if (!state.sessionId) {
+      state.sessionId = `sess_${Date.now().toString(36)}`;
+      safeStorageSet(STORAGE_SESSION_KEY, state.sessionId);
+    }
+
+    const userMsgId = `u_${Date.now().toString(36)}`;
+    const assistantMsgId = `a_${Date.now().toString(36)}`;
+    const nowIso = new Date().toISOString();
+
+    if (sentPhotoUrl) {
+      state.photoUrlByMsgId.set(userMsgId, sentPhotoUrl);
+    }
+
+    const userMsg = {
+      id: userMsgId,
+      role: "user",
+      text: userText || (data.case && data.case.symptom_query) || "",
+      language: state.language,
+      timestamp: nowIso,
+      source,
+      has_image: Boolean(sentPhotoUrl),
+    };
+
+    const assistantMsg = {
+      id: assistantMsgId,
+      role: "assistant",
+      text: data.diagnosis_summary,
+      language: state.language,
+      timestamp: nowIso,
+      source: "voice",
+      detected_topic: data.detected_topic,
+      assistant_mode: data.assistant_mode,
+      router_telemetry: data.router_telemetry || null,
+      references: Array.isArray(data.references) ? data.references : [],
+      diagnosis_card: {
+        case_id: data.case_id,
+        status: data.status,
+        followup_due_date: data.followup_due_date,
+        crop: data.crop,
+        treatment_steps: data.treatment_steps || [],
+        safe_dosage: data.safe_dosage,
+        safety_precautions: data.safety_precautions,
+        verification_tag: data.verification_tag,
+        verified_source: data.verified_source,
+        tts_summary: data.tts_summary || data.diagnosis_summary,
+      },
+    };
+
+    state.historyMessages = [...state.historyMessages, userMsg, assistantMsg];
+    updateModeBadge(data.assistant_mode);
+    renderHistory(state.historyMessages);
+    saveActiveConversation(state.sessionId, state.language, state.historyMessages);
+    refreshCasesAndMetrics();
+
+    if (data.fallback_reason) {
+      showNotice(
+        "Gemini AI is temporarily unavailable. Showing offline demo guidance. Please retry.",
+        false
+      );
+    }
+
+    const speakText = data.tts_summary || data.diagnosis_summary;
+    const speakTarget = { ...assistantMsg, text: speakText };
+    if (state.autoSpeak) {
+      replayMessage(speakTarget);
+    } else {
+      setUIState("idle");
+    }
   }
 
   function handleTurnSuccess(data, sentPhotoUrl = null) {
@@ -1767,28 +2218,25 @@
         sentPhotoUrl = attachedPhoto.previewUrl;
         const formData = new FormData();
         formData.append("image", attachedPhoto.blob, "crop-photo.jpg");
-        formData.append("text", trimmed);
+        formData.append("query", trimmed);
         formData.append("language", state.language);
         if (state.sessionId) {
           formData.append("session_id", state.sessionId);
         }
-        formData.append("include_tts", "false");
         clearPendingPhoto(false);
 
-        response = await fetch("/api/photo-turn", {
+        response = await fetch("/api/diagnose", {
           method: "POST",
           body: formData,
         });
       } else {
-        response = await fetch("/api/chat", {
+        response = await fetch("/api/diagnose", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             session_id: state.sessionId,
-            text: trimmed,
+            query: trimmed,
             language: state.language,
-            source,
-            include_tts: false,
           }),
         });
       }
@@ -1798,7 +2246,12 @@
         throw new Error(err.detail || t("errNetwork"));
       }
       const data = await response.json();
-      handleTurnSuccess(data, sentPhotoUrl);
+      handleDiagnoseSuccess(
+        data,
+        trimmed || (data.case && data.case.symptom_query) || "",
+        attachedPhoto ? "photo" : source,
+        sentPhotoUrl
+      );
     } catch (err) {
       removeThinkingBubble();
       if (sentPhotoUrl) {
@@ -1840,7 +2293,7 @@
     formData.append("include_tts", "false");
 
     try {
-      const response = await fetch("/api/voice-turn", {
+      const response = await fetch("/api/diagnose", {
         method: "POST",
         body: formData,
       });
@@ -1853,7 +2306,12 @@
         throw new Error(detail);
       }
       const data = await response.json();
-      handleTurnSuccess(data, sentPhotoUrl);
+      handleDiagnoseSuccess(
+        data,
+        (data.case && data.case.symptom_query) || state.browserTranscript.trim() || "",
+        "voice",
+        sentPhotoUrl
+      );
     } catch (err) {
       removeThinkingBubble();
       if (sentPhotoUrl) {
@@ -2189,11 +2647,14 @@
       const healthRes = await fetch("/api/health");
       if (healthRes.ok) {
         const health = await healthRes.json();
+        state.healthInfo = health;
         updateModeBadge(health.mode);
       }
     } catch {
       // Keep default badge on transient error
     }
+
+    await refreshCasesAndMetrics();
 
     // 3. Sync active session with backend (or restore backend session after restart)
     if (state.sessionId) {
@@ -2219,6 +2680,22 @@
   }
 
   // ---- Event Listeners ----
+
+  if (els.tabDiagnoseBtn) {
+    els.tabDiagnoseBtn.addEventListener("click", () => switchTab("diagnose"));
+  }
+  if (els.tabTrackerBtn) {
+    els.tabTrackerBtn.addEventListener("click", () => switchTab("tracker"));
+  }
+  if (els.tabMetricsBtn) {
+    els.tabMetricsBtn.addEventListener("click", () => switchTab("metrics"));
+  }
+  if (els.refreshTrackerBtn) {
+    els.refreshTrackerBtn.addEventListener("click", refreshCasesAndMetrics);
+  }
+  if (els.refreshMetricsBtn) {
+    els.refreshMetricsBtn.addEventListener("click", refreshCasesAndMetrics);
+  }
 
   els.micButton.addEventListener("click", () => {
     primeAudioPlayback();
