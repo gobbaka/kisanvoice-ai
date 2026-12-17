@@ -168,3 +168,76 @@ def test_closed_loop_diagnose_cases_and_outcome_escalation(tmp_path: Path) -> No
             assert health_res.json()["total_tracked_cases"] == 2
 
     asyncio.run(run())
+
+
+def test_tts_endpoint_recovers_gracefully_without_500(tmp_path: Path, monkeypatch) -> None:
+    app = _closed_loop_demo_app(tmp_path)
+
+    async def boom(*args, **kwargs):
+        raise RuntimeError("Simulated TTS failure")
+
+    monkeypatch.setattr(app.state.speech_service, "synthesize_speech", boom)
+
+    async def run() -> None:
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+            r_te = await client.post(
+                "/api/tts",
+                json={"text": "వరి ఆకులు పసుపుగా ఉన్నాయి", "language": "te-IN"},
+            )
+            assert r_te.status_code == 200
+            d_te = r_te.json()
+            assert d_te["tts_mode"] == "browser"
+            assert d_te["tts_language"] == "te-IN"
+            assert "tts_error:RuntimeError" in (d_te["tts_fallback_reason"] or "")
+
+            r_en = await client.post(
+                "/api/tts",
+                json={"text": "Apply balanced NPK fertilizer.", "language": "en-IN"},
+            )
+            assert r_en.status_code == 200
+            assert r_en.json()["tts_mode"] == "browser"
+            assert r_en.json()["tts_language"] == "en-IN"
+
+    asyncio.run(run())
+
+
+def test_empty_gemini_key_has_no_fallback_error_and_safe_tts(tmp_path: Path) -> None:
+    settings = Settings(
+        gemini_api_key="",
+        demo_mode=False,
+        router_url="",
+        enable_gtts_demo_fallback=False,
+        sqlite_db_path=str(tmp_path / "kisanvoice_empty_key.db"),
+    )
+    app = create_app(settings)
+
+    async def run() -> None:
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+            diag_res = await client.post(
+                "/api/diagnose",
+                json={"query": "My paddy leaves are turning yellow", "language": "te-en"},
+            )
+            assert diag_res.status_code == 200
+            diag = diag_res.json()
+            assert diag["assistant_mode"] == "demo"
+            assert diag["fallback_reason"] is None
+
+            tts_te = await client.post(
+                "/api/tts",
+                json={"text": "వరి ఆకులు పసుపుగా ఉన్నాయి", "language": "te-IN"},
+            )
+            assert tts_te.status_code == 200
+            assert tts_te.json()["tts_mode"] == "browser"
+            assert tts_te.json()["tts_language"] == "te-IN"
+
+            tts_en = await client.post(
+                "/api/tts",
+                json={"text": "Drain standing water for 24 hours.", "language": "en-IN"},
+            )
+            assert tts_en.status_code == 200
+            assert tts_en.json()["tts_mode"] == "browser"
+            assert tts_en.json()["tts_language"] == "en-IN"
+
+    asyncio.run(run())

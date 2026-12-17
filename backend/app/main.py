@@ -231,19 +231,28 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
 
     @app.post("/api/tts", response_model=TTSResponse)
     async def synthesize_tts(payload: TTSRequest) -> TTSResponse:
-        """Synthesize natural spoken audio for a specific message."""
-        tts_result = await speech_service.synthesize_speech(
-            text=payload.text,
-            language=payload.language,
-        )
-        return TTSResponse(
-            tts_language=tts_result.tts_language,
-            tts_mode=tts_result.tts_mode,
-            tts_voice=tts_result.tts_voice,
-            tts_fallback_reason=tts_result.tts_fallback_reason,
-            audio_base64=tts_result.audio_base64,
-            audio_mime_type=tts_result.audio_mime_type,
-        )
+        """Synthesize natural spoken audio for a specific message with safe browser fallback."""
+        try:
+            tts_result = await speech_service.synthesize_speech(
+                text=payload.text,
+                language=payload.language,
+            )
+            return TTSResponse(
+                tts_language=tts_result.tts_language,
+                tts_mode=tts_result.tts_mode,
+                tts_voice=tts_result.tts_voice,
+                tts_fallback_reason=tts_result.tts_fallback_reason,
+                audio_base64=tts_result.audio_base64,
+                audio_mime_type=tts_result.audio_mime_type,
+            )
+        except Exception as exc:
+            logger.warning("Unexpected /api/tts error, returning safe browser fallback: %s", exc)
+            return TTSResponse(
+                tts_language=resolve_tts_language(payload.text, payload.language),
+                tts_mode="browser",
+                tts_voice="browser-female",
+                tts_fallback_reason=f"tts_error:{type(exc).__name__}",
+            )
 
     @app.get("/api/sessions/{session_id}", response_model=SessionHistoryResponse)
     async def get_session_history(session_id: str) -> SessionHistoryResponse:

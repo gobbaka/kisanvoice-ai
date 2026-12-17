@@ -1192,6 +1192,7 @@
         enIn[0] ||
         enUs[0] ||
         enAll[0] ||
+        voices[0] ||
         null;
     }
 
@@ -1274,6 +1275,7 @@
   }
 
   function handleAudioFailure(msgObj, detailMessage) {
+    console.warn("Audio playback unavailable:", detailMessage || "unknown_error");
     state.lastFailedAudioMsg = msgObj;
     state.playingMessageId = null;
     clearSpeechTimers();
@@ -1299,6 +1301,7 @@
       tts_language: resolvedLang,
     };
     if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+      console.warn("Browser window.speechSynthesis is not supported.");
       handleAudioFailure(msgObj, t("errSpeechUnavailable"));
       return;
     }
@@ -1327,8 +1330,27 @@
     const startSpeechSequence = () => {
       if (reqId !== state.speechRequestId) return;
 
-      const voice = pickBrowserVoice(resolvedLang);
+      const primaryVoice = pickBrowserVoice(resolvedLang);
+      const fallbackEnVoice =
+        !primaryVoice && resolvedLang === "te-IN" ? pickBrowserVoice("en-IN") : null;
+      let activeVoice = primaryVoice || fallbackEnVoice;
+      let activeUtteranceLang =
+        activeVoice && activeVoice.lang
+          ? activeVoice.lang
+          : resolvedLang === "te-IN" && !primaryVoice
+          ? "en-IN"
+          : resolvedLang;
+
+      if (resolvedLang === "te-IN" && !primaryVoice) {
+        console.info(
+          "No te-IN system voice found; falling back cleanly to browser voice:",
+          activeUtteranceLang,
+          activeVoice ? activeVoice.name : "default"
+        );
+      }
+
       let settled = false;
+      let retriedWithDefaultVoice = false;
 
       const finishSuccess = () => {
         if (settled || reqId !== state.speechRequestId) return;
@@ -1369,12 +1391,12 @@
         }
         try {
           const utterance = new SpeechSynthesisUtterance(chunks[chunkIdx]);
-          utterance.lang = resolvedLang;
+          utterance.lang = activeUtteranceLang;
           utterance.rate = SPEECH_SYNTHESIS_RATE;
           utterance.pitch = SPEECH_SYNTHESIS_PITCH;
           utterance.volume = 1.0;
-          if (voice) {
-            utterance.voice = voice;
+          if (activeVoice) {
+            utterance.voice = activeVoice;
           }
 
           let chunkStarted = false;
@@ -1408,20 +1430,30 @@
               state.speakStartTimer = null;
             }
             if (settled || reqId !== state.speechRequestId) return;
-            settled = true;
             const errCode = ev && ev.error ? ev.error : "";
             if (errCode === "interrupted" || errCode === "canceled") {
+              settled = true;
               clearSpeechTimers();
               state.playingMessageId = null;
               if (state.uiState === "speaking") setUIState("idle");
               return;
             }
+            console.warn("SpeechSynthesis error on chunk", chunkIdx, errCode, activeUtteranceLang);
+            if (!retriedWithDefaultVoice) {
+              retriedWithDefaultVoice = true;
+              activeVoice = pickBrowserVoice("en-IN");
+              activeUtteranceLang = (activeVoice && activeVoice.lang) || "en-IN";
+              speakChunk(chunkIdx);
+              return;
+            }
+            settled = true;
             handleAudioFailure(msgObj, t("errAudioPlayback"));
           };
 
           // Detect silent failure to start (e.g. blocked autoplay or dead synth engine)
           state.speakStartTimer = setTimeout(() => {
             if (!chunkStarted && !settled && reqId === state.speechRequestId) {
+              console.warn("SpeechSynthesis start timeout on chunk", chunkIdx, activeUtteranceLang);
               settled = true;
               if ("speechSynthesis" in window) {
                 window.speechSynthesis.cancel();
@@ -1431,7 +1463,8 @@
           }, chunkIdx === 0 ? 3500 : 5000);
 
           window.speechSynthesis.speak(utterance);
-        } catch {
+        } catch (err) {
+          console.warn("SpeechSynthesis threw an exception:", err);
           settled = true;
           handleAudioFailure(msgObj, t("errSpeechUnavailable"));
         }
@@ -2774,7 +2807,11 @@
       .reverse()
       .find((m) => m.role === "assistant");
     if (lastAssistant) {
-      replayMessage(lastAssistant);
+      const targetMsg =
+        lastAssistant.diagnosis_card && lastAssistant.diagnosis_card.tts_summary
+          ? { ...lastAssistant, text: lastAssistant.diagnosis_card.tts_summary }
+          : lastAssistant;
+      replayMessage(targetMsg);
       return;
     }
     if (state.lastAssistantPayload && state.lastAssistantPayload.audio_base64) {
